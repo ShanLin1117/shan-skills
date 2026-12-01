@@ -71,6 +71,7 @@ agent 自己查，不要拿去問使用者。
 - **完整驗證**：`<例：./mvnw verify>`
 - **啟動**：`<例：./mvnw spring-boot:run -Dspring-boot.run.profiles=dev>`
 - **外部前置**：`<例：Docker Desktop（整合測試用）、PostgreSQL 18>`
+- **實跑驗證**：`<例：啟動服務後以 curl 打本棒新增的 endpoint 並檢查回應與 DB 紀錄；或「不適用：純函式庫，無可啟動的主流程」>`——測試綠燈之外，把本棒改動真的跑起來看一次的做法。不適用要寫理由，不要留空
 
 ## E. 測試慣例
 
