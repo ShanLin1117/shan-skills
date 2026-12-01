@@ -178,12 +178,14 @@ disable-model-invocation: true
 
 ## Step 3：寫檔
 
-把草稿給使用者看過再寫。`sa` 輪廓或**非 git repo** 的 `guard.yaml` 只填 `protected_paths`，`protected_existing_paths` 與 `git` 區段留空或省略（hook 讀不到 git 區段的值就不攔，不會誤擋）。
+把草稿給使用者看過再寫。`sa` 輪廓或**非 git repo** 的 `guard.yaml` 只填 `protected_paths`，`git` 區段留空或省略、`protected_existing_paths` 只留 `.shan/` 那兩條（hook 讀不到 git 區段的值就不攔，不會誤擋）。
 
 1. **`.shan/config.md`**：用 [config-template.md](./config-template.md) 當骨架，第一行必須是 `<!-- shan-config: v2 -->`
 2. **`.shan/guard.yaml`**：用 [guard-template.yaml](./guard-template.yaml) 當骨架，填 A 節的受保護路徑與 G 節的 git 政策。**寫完立刻生效**——hook 每次工具呼叫都會讀它，不需要重開 session
 
 兩份都**要進版控**——它們是專案知識，對同事和未來的 session 都有用。已存在時就地更新，不要蓋掉使用者的手改。
+
+**這兩份檔案自己也受保護**：`guard.yaml` 的 `protected_existing_paths` 預設列入 `.shan/guard.yaml` 與 `.shan/config.md`（模板已含，**不要刪**）。首次建立時檔案尚不存在，可以正常寫入；**重跑 shan-setup 要改既有檔時會被 hook 拒絕**——這是刻意的，避免實作中的 session 改寫評判自己的規則。遇到時告訴使用者：請他手動編輯，或以 `SHAN_GUARD_OFF=1` 啟動後再重跑。`sa` 輪廓或非 git repo 同樣保留這兩條。
 
 寫完 `guard.yaml` 後做一次自我驗證：告訴使用者「接下來我會試著對受保護路徑做一次無害的寫入，預期會被 hook 拒絕」，然後真的試一次。被拒 = 護欄在運作；沒被拒 = plugin 的 hook 沒載入，要提醒使用者檢查安裝。
 

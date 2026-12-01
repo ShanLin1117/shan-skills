@@ -27,6 +27,8 @@ allowed_paths:
   - ".kiro/specs/**/tasks.md"
 protected_existing_paths:
   - "src/main/resources/db/migration/V*.sql"
+  - ".shan/guard.yaml"
+  - ".shan/config.md"
 git:
   default_branch: "master"
   deny_commit_on_default_branch: true   # 註解
@@ -62,6 +64,10 @@ writeFileSync(path.join(SB, "src/main/resources/db/migration/V19__old.sql"), "--
 run("已存在的 migration 拒絕（protected_existing_paths）", "deny", P, W("\\src\\main\\resources\\db\\migration\\V19__old.sql"));
 run("新增的 migration 放行（檔案不存在）", "allow", P, W("\\src\\main\\resources\\db\\migration\\V20__x.sql"));
 run("已存在的 migration 以相對路徑仍拒絕", "deny", P, { tool_name: "Edit", tool_input: { file_path: "src/main/resources/db/migration/V19__old.sql" } });
+run("已存在的 .shan/guard.yaml 拒絕（自我保護）", "deny", P, W("\\.shan\\guard.yaml"));
+writeFileSync(path.join(SB, ".shan", "config.md"), "<!-- shan-config: v2 -->");
+run("已存在的 .shan/config.md 拒絕", "deny", P, W("\\.shan\\config.md"));
+run(".shan 下未列入的其他檔放行", "allow", P, W("\\.shan\\other.md"));
 run("steering 子目錄拒絕", "deny", P, W("\\.kiro\\steering\\a\\b.md"));
 run("content 內含假 file_path 不誤判", "allow", P, { tool_name: "Write", tool_input: { content: 'see "file_path":".kiro/specs/foo/design.md" here', file_path: path.join(SBW, "README.md") } });
 run("大小寫不同仍拒絕", "deny", P, W("\\.Kiro\\Specs\\foo\\Design.md"));
