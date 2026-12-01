@@ -238,6 +238,7 @@ Spec 任務: 任務 1.3（S2）
 
 **審查方式**：fork 的 shan-code-review，第 N 輪，兩個面向各一 agent 平行（shan-review-standards / shan-review-intent），彙整於 fork 內完成
 **判定**：通過 / 有問題已修正 / 待確認
+**實跑驗證**：<跑了什麼、看到什麼（證據擇要）| 不適用：<理由> | 未跑：<原因>>
 
 ### 已修正（修正 commit: <sha>）
 - 🔴 <問題> → <怎麼修的>
