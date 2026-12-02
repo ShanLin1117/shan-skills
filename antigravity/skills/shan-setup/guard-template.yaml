@@ -1,0 +1,37 @@
+# .shan/guard.yaml — shan-skills harness 層讀的機器可讀護欄
+# 由 shan-setup 產生，進版控。人讀的說明在 .shan/config.md 的 A 節與 H 節。
+#
+# 解析器是 Node.js（scripts/guard-lib.mjs），格式刻意簡單（同時相容 Claude Code 版）：
+#   - 清單項目一行一個，前面兩個空白加 "- "
+#   - 布林值只認 true / false
+#   - 不支援巢狀超過兩層、不支援多行字串
+#
+# 暫時停用整份護欄：啟動 Antigravity 前設環境變數 SHAN_GUARD_OFF=1
+
+version: 2
+
+# PreToolUse 對編輯／寫入檔案工具（edit_file / write_file / replace_file_content / multi_replace_file_content / write_to_file）的檢查。
+# 路徑以專案根為基準，glob 中的 * 與 ** 都會跨越 /。
+# allowed_paths 優先於 protected_paths——用來替受保護目錄下的少數可寫檔開洞（例如 tasks.md 的勾選）。
+protected_paths:
+  - "<例：.kiro/specs/**/requirements.md>"
+  - "<例：.kiro/specs/**/design.md>"
+  - "<例：.kiro/steering/**>"
+allowed_paths:
+  - "<例：.kiro/specs/**/tasks.md>"
+
+# 檔案「已存在」才拒絕；新增同型檔放行。用於已套用的 migration 這類「只能加新版、不能改舊版」的東西。
+protected_existing_paths:
+  - "<例：src/main/resources/db/migration/V*.sql>"
+  # 護欄與專案知識本身：實作那一棒不得改寫評判自己的規則。首次建立時檔案尚不存在，放行；
+  # 之後要改由使用者手動編輯，或以 SHAN_GUARD_OFF=1 啟動後重跑 shan-setup。
+  - ".shan/guard.yaml"
+  - ".shan/config.md"
+
+# PreToolUse 對 run_command 的檢查，只看含 git 的指令。
+git:
+  default_branch: "<例：master>"
+  deny_commit_on_default_branch: true   # 在 default_branch 上執行 git commit 即拒絕
+  deny_amend: true                      # git commit --amend
+  deny_no_verify: true                  # --no-verify
+  deny_force_push: true                 # push --force / -f / --force-with-lease
