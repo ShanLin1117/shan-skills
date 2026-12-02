@@ -1,0 +1,127 @@
+# `.shan/config.md` 樣板
+
+寫進專案的 `.shan/config.md`。**第一行的格式標記與章節標題固定不變**——其餘 shan-* skill 靠它們定位。
+每節填不上就寫 `不適用`，不要留空。
+
+> **`<!-- shan-config: v2 -->` 是這份檔案的「格式版本」，不是 shan-skills 的版本號。**
+> skill 開場讀它，用來判斷這份 config 有沒有「B 節的每棒必讀段」與「G 節的三個政策欄位」。
+> 沒有這一行，skill 只能假設欄位都在，然後在缺欄位時行為錯亂。
+> 這個數字**只有在樣板的章節結構真的改變時才往上加**，與 commit、tag、發布一概無關——
+> shan-skills 本身不發版本，改動就 commit。
+
+<template>
+
+<!-- shan-config: v2 -->
+# shan-skills 專案設定
+
+> 本檔是給 AI agent 讀的專案事實。**只記查不到、或查起來貴的東西**；會過期的當下狀態一律寫成查詢方式。
+> 機器可讀的護欄在 `.shan/guard.yaml`，由 hook 強制；本檔是人讀的版本。
+
+## A. 路徑與 spec 格式
+
+- **角色輪廓**：`pg` | `sa`（省略視為 `pg`；`sa` 是 SA 的文件專案，D、E、F、G 節填「不適用」）
+- **草稿區**：`<例：.scratch/>`（工作中的中間產物；已在 .gitignore 內。檔案契約見 shan-skills 的 `docs/scratch-contract.md`）
+- **Spec 目錄**：`<例：docs/specs/<feature-slug>/>`
+- **Spec 檔案**：`<例：requirements.md / design.md / tasks.md>`
+- **格式契約**：`<指向專案內的契約檔，例：docs/specs/SPEC-FORMAT.md>`
+- **寫入方式**：skill 一律先寫草稿到草稿區，經使用者核可後才進 Spec 目錄
+- **交接物**（團隊流程才需要；沒用到的寫「不適用」，skill 看這裡決定要不要走那一段）：
+  - **需求分析書**：命名 `<例：<功能名稱>_SA>`；格式契約 `<例：docs/specs/SA-FORMAT.md>`；docx 對應檔 `<例：docs/specs/docx-mapping-SA.json>`
+  - **系統設計書（SD）**：`有` | `無`（**不分輪廓都要填**；欄位缺漏時 skill 視為「無」）；命名 `<例：<功能名稱>_SD>`；格式契約 `<例：docs/specs/SD-FORMAT.md>`；docx 對應檔 `<例：docs/specs/docx-mapping-SD.json>`
+  - **codebase 參考路徑**（唯讀）：`<例：D:/dev/xxx-backend；SA 不在程式專案下作業時填這個；沒有就寫「由 prompt 指定」>`
+- **受保護路徑**（與 `.shan/guard.yaml` 一致；hook 會拒絕寫入）：
+  - `<例：docs/specs/**/requirements.md、design.md — 已核可的規格>`
+  - `<例：db/migration/V*.sql — 已套用的 migration>`
+  - 例外（可寫）：`<例：docs/specs/**/tasks.md — 勾選任務>`
+
+## B. 領域文件讀取順序
+
+### 每棒必讀（流程性規範，不論做什麼都要先讀）
+
+1. `<例：GEMINI.md / AGENTS.md / CLAUDE.md — 全域護欄>`
+2. `<例：docs/git-workflow.md — 分支、commit、審查節奏>`
+3. `<例：docs/testing-strategy.md — 測試基底與慣例>`
+
+### 依主題選讀（領域規範，愈靠近要動的東西愈後讀）
+
+1. `<例：docs/steering/ — 跨 spec 規範，依主題選讀>`
+2. `<例：<spec 目錄>/<feature>/ — 該功能的權威定義>`
+
+缺漏時**靜默略過**，不要提示缺少、也不要主動建議建立。
+
+**詞彙來源**：`<例：per-spec 的 ## Glossary；跨 spec 共用詞看 GEMINI.md / AGENTS.md / CLAUDE.md 模組架構段>`
+
+## C. 事實查核對照表
+
+agent 自己查，不要拿去問使用者。
+
+| 要確認什麼 | 去哪查 |
+|---|---|
+| class / method 是否存在 | `<例：搜尋 src/main/java/>` |
+| DB 欄位與表格名稱 | `<例：src/main/resources/db/migration/V*.sql>` |
+| 設定鍵 | `<例：src/main/resources/application.yaml>` |
+| 依賴與版本 | `<例：pom.xml>` |
+| `<其他>` | `<路徑>` |
+
+## D. 技術棧與指令
+
+- **語言 / 框架**：`<例：Java 21 / Spring Boot 3.5 / Maven>`
+- **建置**：`<例：./mvnw clean package -DskipTests>`
+- **快速測試**：`<例：./mvnw test>`
+- **完整驗證**：`<例：./mvnw verify>`
+- **啟動**：`<例：./mvnw spring-boot:run -Dspring-boot.run.profiles=dev>`
+- **外部前置**：`<例：Docker Desktop（整合測試用）、PostgreSQL 18>`
+- **實跑驗證**：`<例：啟動服務後以 curl 打本棒新增的 endpoint 並檢查回應與 DB 紀錄；或「不適用：純函式庫，無可啟動的主流程」>`——測試綠燈之外，把本棒改動真的跑起來看一次的做法。不適用要寫理由，不要留空
+
+## E. 測試慣例
+
+- **測試基底 / 共用 fixture**：`<例：BaseIntegrationTest（共用容器）、BasePropertyTest（獨立容器）>`
+- **選擇原則**：`<例：能用切片測試就用；碰 DB 一律繼承 BaseIntegrationTest；不用 @DataJpaTest>`
+- **測試命名**：`<例：@DisplayName("Req 2.3: WHEN ... THEN ...")，前綴回指驗收條件>`
+- **外部服務不可用時**：`<例：Docker 失連即停下告知使用者，禁止跳過整合測試——本專案無 H2 fallback>`
+
+## F. 任務切法
+
+- **slicing**：`horizontal` | `vertical`
+- **共同要求**：每個任務結束時綠燈可 commit；spec 的依賴圖要標明阻塞邊
+
+## G. Commit 慣例
+
+- **格式**：`<例：Conventional Commits，type/scope 英文、描述繁體中文>`
+- **Footer**：`<例：Refs: <spec-folder>/REQ-N；無對應 spec 時省略>`
+- **禁忌**：`<例：不得出現 AI / Claude / Gemini / GPT / LLM / 🤖 等署名；有 commit-msg hook 把關，不得用 --no-verify 繞過>`
+- **分支**：`<例：feat/<spec-folder-name>；bug 用 fix/、雜項用 chore/>`
+- **節奏**：`<例：絕不自動 commit；每個任務驗證通過後主動提請，列出檔案清單與訊息草稿，等使用者回「commit」>`
+- **審查的輸入**：`commit 後的 diff` | `工作目錄亦可`
+- **審查修正的 commit 政策**：`每輪一個 follow-up` | `整棒一個 follow-up` | `併入原 commit`
+- **amend 政策**：`禁止` | `僅限未 push` | `不限`（與 `guard.yaml` 的 `deny_amend` 一致）
+
+## H. 專案硬護欄
+
+skill 執行時最常踩到的幾條。完整清單見 `<指向 GEMINI.md / AGENTS.md / CLAUDE.md 或等價文件>`。
+
+- `<例：MUST NOT 直接修改 <spec 目錄> 下的文件——需求或設計要改，暫停、開票並告知使用者>`
+- `<例：MUST 透過 RoutingChatModelClient 呼叫 LLM，不注入具體 provider>`
+- `<例：MUST 在新增 @RequestParam / @PathVariable 時明確寫出 name=>`
+- `<例：決策點一律兩案併陳 + 推薦立場，不得默默選最小 patch>`
+
+## I. 對外動作
+
+- **Remote**：`<例：客戶內網 GitLab／公司 GitLab／GitHub private／無 remote>`
+- **預設姿態**：`<例：一切產出留在本機；push / 開 issue / 發 PR 一律需使用者明確同意>`
+
+</template>
+
+---
+
+## 填寫檢查
+
+- [ ] 第一行是 `<!-- shan-config: v2 -->`
+- [ ] A–I 每節有內容或明確寫 `不適用`（`sa` 輪廓的 D、E、F、G 一律 `不適用`）
+- [ ] B 節分成「每棒必讀」與「依主題選讀」兩段；git 流程與審查節奏類的文件在必讀段
+- [ ] G 節的「審查的輸入」「審查修正的 commit 政策」「amend 政策」三欄都選定一個值
+- [ ] A 節的受保護路徑與 `.shan/guard.yaml` 的 `protected_paths` / `allowed_paths` 一致
+- [ ] 沒有任何一行是「一個指令就查得到的當下狀態」（版號、檔案數、目錄清單）
+- [ ] 格式契約指向**專案內**的檔案，不是把契約內容複製進來
+- [ ] 交接物欄位：用到的有值，沒用到的寫「不適用」；docx 對應檔裡的範本路徑真的存在
+- [ ] 護欄那節只放最常踩的幾條，不是把 GEMINI.md / AGENTS.md / CLAUDE.md 整份搬過來

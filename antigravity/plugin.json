@@ -1,0 +1,14 @@
+{
+  "name": "shan-skills",
+  "displayName": "Shan Skills",
+  "version": "1.0.0",
+  "description": "AI 開發工作流：grill → to-spec → spec-qa → plan → implement → code-review；支援 SA（分析書、需求、系統設計書、Word 輸出）與 PG 分段接力，skill 零專案知識，專案事實住在 .shan/config.md。",
+  "author": {
+    "name": "Shan Lin"
+  },
+  "suggestedPrompts": [
+    "請執行 /shan-setup 初始化本專案的 .shan/config.md 與 .shan/guard.yaml",
+    "請執行 /shan-grill 幫我釐清這個新功能的技術與設計決策",
+    "請執行 /shan-code-review 針對目前分支異動進行雙面向審查"
+  ]
+}
