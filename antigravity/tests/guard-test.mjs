@@ -70,7 +70,7 @@ function run(name, expect, script, input, env = {}) {
       got = "deny";
       contractOk =
         typeof parsed.reason === "string" && parsed.reason.includes("shan-guard：");
-    } else if (Object.keys(parsed).length === 0) {
+    } else if (parsed.decision === "allow") {
       got = "allow";
       contractOk = true;
     }
@@ -125,7 +125,7 @@ writeFileSync(path.join(SB, ".shan", "config.md"), "<!-- shan-config: v2 -->");
 run("已存在的 .shan/config.md 拒絕（自我保護）", "deny", P, W("\\.shan\\config.md"));
 run(".shan 下未列入的其他檔放行", "allow", P, W("\\.shan\\other.md"));
 run("大小寫不同仍拒絕", "deny", P, W("\\.Kiro\\Specs\\foo\\Design.md"));
-run("無路徑參數放行（輸出 {}）", "allow", P, { toolCall: { name: "edit_file", args: {} } });
+run("無路徑參數放行（輸出 decision=allow）", "allow", P, { toolCall: { name: "edit_file", args: {} } });
 
 // 3. run_command git 護欄
 run("git commit --amend 拒絕", "deny", G, B("git commit --amend -m x"));
