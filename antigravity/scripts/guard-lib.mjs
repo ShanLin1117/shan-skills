@@ -2,8 +2,8 @@
 //
 // 約定：
 //   - hook 的輸入是 stdin 的 JSON（camelCase：toolCall / workspacePaths / cwd）
-//   - 任何自身錯誤一律 fail-open（輸出 {} 並 exit 0），護欄不得因為自己壞掉而擋住工作
-//   - 放行輸出 {}（不覆蓋系統原本的權限詢問機制）；拒絕輸出 {"decision":"deny","reason":"..."}
+//   - 任何自身錯誤一律 fail-open（輸出 {"decision":"allow"} 並 exit 0），護欄不得因為自己壞掉而擋住工作
+//   - 放行輸出 {"decision":"allow"}（Antigravity PreToolUse 規定 decision 為必填，輸出 {} 會被判為無理由拒絕）；拒絕輸出 {"decision":"deny","reason":"..."}
 
 import fs from "node:fs";
 import path from "node:path";
@@ -179,7 +179,7 @@ export function matchesGlob(relPath, absPath, pattern) {
  * 放行並交回系統既有權限機制。
  */
 export function allow() {
-  process.stdout.write("{}\n");
+  process.stdout.write(JSON.stringify({ decision: "allow" }) + "\n");
   process.exit(0);
 }
 
