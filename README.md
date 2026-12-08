@@ -1,6 +1,6 @@
 # shan-skills
 
-給 [Claude Code](https://claude.com/claude-code) 用的一套 AI 開發工作流 plugin，從「還沒成形的想法」一路帶到「審查過的程式碼」。
+給 [Claude Code](https://claude.com/claude-code) 用的一套 AI 開發工作流 plugin，從「還沒成形的想法」一路帶到「審查過的程式碼」（Google Antigravity 原生版見 [antigravity/README.md](./antigravity/README.md)）。
 
 大多數 AI coding skill 都會長進專案裡：寫死框架版本、目錄路徑、測試基底類別、commit 慣例。換一個專案就得整套重寫。**這套的做法相反——skill 本體一個專案字眼都沒有，所有 repo 專屬的事實住在該 repo 的 `.shan/config.md`。** 同一套 skill 因此可以跨專案帶著走，而每個專案仍然拿到符合自己慣例的行為。
 
@@ -164,4 +164,5 @@ tests/docx-test.py              docx 腳本測試
 WORKFLOW.md                     以一個具體功能走過完整流程的範例
 docs/scratch-contract.md        草稿區契約
 evals/cases.md                  skill 層的評測案例
+antigravity/                    Google Antigravity 原生版 plugin（見 antigravity/README.md）
 ```

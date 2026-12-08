@@ -21,7 +21,7 @@
 ## 四層架構
 
 ```text
-harness 層   hooks.json + scripts/guard-*.mjs     PreToolUse 攔截受保護路徑寫入與危險 git 指令（放行回傳 {}，拒絕回傳 deny）
+harness 層   hooks.json + scripts/guard-*.mjs     PreToolUse 攔截受保護路徑寫入與危險 git 指令（放行回傳 {"decision":"allow"}，拒絕回傳 {"decision":"deny","reason":"..."}）
 agent 層     agents/shan-review-*.md              三個唯讀審查／協調 subagent（standards / intent / coordinator）
 skill 層     skills/shan-*/SKILL.md               12 支工作流 skill + references 與預設格式樣板
 契約層       .shan/config.md、.shan/guard.yaml、docs/scratch-contract.md
@@ -54,29 +54,50 @@ hook 讀取目標專案的 `.shan/guard.yaml`。沒有該檔的專案靜默放�
 
 ## 安裝與啟用
 
-### 方式一：全域掛載（推薦，所有專案共用）
+### 方式一：全域安裝（推薦，所有專案共用）
 
-將本目錄（`antigravity/`）透過連結掛載到 `~/.gemini/config/plugins/shan-skills`：
-
-**Windows（PowerShell，Directory Junction，免管理員權限）**：
+使用官方 `agy` CLI 安裝至全域 plugin 目錄（`~/.gemini/config/plugins/shan-skills`），跨 Windows / macOS / Linux 一致：
 
 ```powershell
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.gemini\config\plugins" | Out-Null
-New-Item -ItemType Junction -Path "$env:USERPROFILE\.gemini\config\plugins\shan-skills" -Target "<這個 repo 的絕對路徑>\antigravity"
+# Windows（PowerShell）
+agy plugin install "<這個 repo 的絕對路徑>\antigravity"
 ```
-
-**Linux / macOS**：
 
 ```bash
-mkdir -p ~/.gemini/config/plugins
-ln -s "<這個 repo 的絕對路徑>/antigravity" ~/.gemini/config/plugins/shan-skills
+# Linux / macOS
+agy plugin install "<這個 repo 的絕對路徑>/antigravity"
 ```
+
+> [!IMPORTANT]
+> **Windows 注意事項**：與 Claude Code 版不同，**請勿**使用 `New-Item -ItemType Junction` 掛載到 `%USERPROFILE%\.gemini\config\plugins\`。Antigravity 掃描全域 plugin 目錄時會略過 Windows Directory Junction（`ReparsePoint`），導致 `agy plugin list` 與 UI 都偵測不到。
+
+**更新、驗證與開關**：
+
+- **同步更新**：`agy plugin install` 會將套件複製為實體目錄，日後修改 `antigravity/` 內容後，重跑一次 `agy plugin install` 即可覆寫更新。
+- **驗證載入**：
+  ```bash
+  agy plugin validate "<這個 repo 的絕對路徑>/antigravity"
+  agy plugin list
+  ```
+- **切換開關**：可用 `agy plugin enable shan-skills` / `agy plugin disable shan-skills`，或在 Antigravity 的 Customizations 頁面切換開關；安裝或切換後於**下一輪對話**自動生效。
 
 ### 方式二：專案內註冊（團隊透過版控共享）
 
-若希望僅在特定專案載入，可在目標專案建立 `.agents/plugins.json` 指向本目錄。
+若希望僅在特定專案載入，可在目標專案建立 `.agents/plugins.json`。由於 `entries[].path` 是從指定目錄**往下掃描一層**（尋找 `<path>/<plugin_dir>/plugin.json`），需指向 `antigravity/` 的父層目錄並搭配 `include_only`：
 
-掛載完成後，於下一輪對話即會自動載入 plugin，也可在 Antigravity 的 Customizations 頁面確認與切換開關。
+```json
+{
+  "entries": [
+    {
+      "path": "<相對或絕對路徑>/shan-skills",
+      "include_only": ["antigravity"]
+    }
+  ]
+}
+```
+
+> [!NOTE]
+> 一般個人開發建議優先使用**方式一（全域安裝）**，避免污染專案版控並可在多 worktree 自動共用。
 
 ---
 
