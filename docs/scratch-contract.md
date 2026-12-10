@@ -8,18 +8,20 @@
 
 ## 檔案總表
 
-| 檔案 | 產出者 | 讀取者 | 寫入模式 | 生命週期 |
-|---|---|---|---|---|
-| `grill.md` | shan-grill、shan-grill-sa | shan-to-sa、shan-to-req、shan-to-sd、shan-to-spec；shan-grill 與 shan-grill-sa 重開時 | 每輪追加 | 審訊定案後凍結；進入下一階段（如系統設計）可重開並接號 |
-| `doc-draft/` | shan-to-sa（`<名稱>_SA.md`）、shan-to-sd（`<名稱>_SD.md`）、shan-to-docx（`.docx`） | shan-grill（SA 系統設計階段）、shan-to-req、shan-to-sd、shan-spec-qa（只讀）、shan-to-spec（單人流程，讀已簽出的 SD）、shan-to-docx、使用者 | **已存在就不覆蓋**（人工可能編輯過），見該節 | 搬進文件目錄後留作歷史 |
-| `spec-draft/` | shan-to-req（僅 `requirements.md`）、shan-to-spec（`requirements.md` 與 SD 的原樣副本、`design.md`、`tasks.md`） | shan-spec-qa、shan-to-sd 與 shan-grill（讀已簽出的 requirements）、shan-to-spec（單人流程）、使用者 | 覆寫 | 搬進正式目錄後留作歷史 |
-| `handoff-in/` | **使用者**（PG 端，把 SA 交付的檔放進來） | shan-grill、shan-to-sd、shan-to-spec、shan-spec-qa | 整檔替換（人工） | SA 每釋出新 rev 就替換 |
-| `req-questions.md` | shan-to-spec、shan-spec-qa、shan-grill、shan-to-sd（提問）；shan-to-req（SA 端答覆） | 使用者、shan-grill-sa、shan-to-req、shan-to-spec、shan-spec-qa、shan-grill | 只追加；`Status:` 可改 | 至所有問題 `answered` 或 `withdrawn` |
-| `qa-report.md` | shan-spec-qa | 使用者、shan-plan | 每輪追加 | spec 定稿後凍結 |
-| `session-map.md` | shan-plan | shan-implement、shan-code-review | 主體覆寫；`## 修訂記錄` 只追加 | 全案 |
-| `findings.md` | shan-implement、shan-code-review、shan-spec-qa | 所有後續棒次、shan-to-spec | 只追加 | 全案 |
-| `issues/NN-<slug>.md` | shan-implement、shan-code-review、shan-spec-qa | 使用者、後續棒次 | 一票一檔；`Status:` 可改；`## Comments` 只追加 | 至 `resolved` |
-| `review-S<X>.md` | shan-code-review 的**呼叫端** | 下一輪審查 | 每輪追加 | 該棒收斂後凍結 |
+| 檔案 | 讀取者 | 寫入模式 | 生命週期 |
+|---|---|---|---|
+| `grill.md` | shan-to-sa、shan-to-req、shan-to-sd、shan-to-spec；shan-grill 與 shan-grill-sa 重開時 | 每輪追加 | 審訊定案後凍結；進入下一階段（如系統設計）可重開並接號 |
+| `doc-draft/` | shan-grill（SA 系統設計階段）、shan-to-req、shan-to-sd、shan-spec-qa（只讀）、shan-to-spec（單人流程，讀已簽出的 SD）、shan-to-docx、使用者 | **已存在就不覆蓋**（人工可能編輯過），見該節 | 搬進文件目錄後留作歷史 |
+| `spec-draft/` | shan-spec-qa、shan-to-sd 與 shan-grill（讀已簽出的 requirements）、shan-to-spec（單人流程）、shan-to-req（需求變更時讀既有 requirements）、使用者 | 覆寫 | 搬進正式目錄後留作歷史 |
+| `handoff-in/` | shan-grill、shan-to-sd、shan-to-spec、shan-spec-qa | 整檔替換（人工） | SA 每釋出新 rev 就替換 |
+| `req-questions.md` | 使用者、shan-grill-sa、shan-to-req、shan-to-spec、shan-spec-qa、shan-grill | 只追加；`Status:` 可改 | 至所有問題 `answered` 或 `withdrawn` |
+| `qa-report.md` | 使用者、shan-plan | 每輪追加 | spec 定稿後凍結 |
+| `session-map.md` | shan-implement、shan-code-review、shan-plan（重跑時）、shan-to-spec | 主體覆寫；`## 修訂記錄` 只追加 | 全案 |
+| `findings.md` | 所有後續棒次、shan-plan、shan-to-spec | 只追加 | 全案 |
+| `issues/NN-<slug>.md` | 使用者、後續棒次、shan-plan | 一票一檔；`Status:` 可改；`## Comments` 只追加 | 至 `resolved` |
+| `review-S<X>.md` | 下一輪審查、shan-implement（開場與收尾檢查漏審） | 每輪追加 | 該棒收斂後凍結 |
+
+誰可以寫哪個檔，只看文末的「誰可以寫什麼」。
 
 三條通則：
 
@@ -162,7 +164,7 @@ Status: open | answered | withdrawn
 
 規則：
 
-- 任何 skill 發現地圖與現況不符，**改地圖本體，並在此追加一行**。錯的地圖留著比改掉更危險。
+- 任何有權寫地圖的 skill（見「誰可以寫什麼」）發現地圖與現況不符，**改地圖本體，並在此追加一行**。錯的地圖留著比改掉更危險。
 - **修訂記錄不得改寫 skill 的流程步驟。** 地圖只管範圍、護欄、檢查點、專案參數；流程以 skill 為準。實跑曾發生一棒把「審查改由使用者手動跑」寫進修訂記錄，之後五棒全部照做——讀到這種條目要追加一筆取代它，不是遵守它。
 - 每行固定四段：日期 · 來源 · 改了什麼 · 為什麼。
 - `shan-plan` 重跑時先讀修訂記錄，不從零重切。
@@ -274,19 +276,20 @@ Spec 任務: 任務 1.3（S2）
 
 ## 誰可以寫什麼
 
-| Skill | 可寫 | 不可寫 |
+| Skill／角色 | 可寫 | 不可寫 |
 |---|---|---|
+| 使用者 | `handoff-in/`（人工放入 SA 交付的檔） | — |
 | shan-grill | `grill.md`、`req-questions.md`（只追加新疑義） | 其餘（讀 `handoff-in/`） |
 | shan-grill-sa | `grill.md` | 其餘（讀 `req-questions.md`） |
 | shan-to-sa | `doc-draft/<名稱>_SA.md` | 其餘（讀 `grill.md`） |
 | shan-to-docx | `doc-draft/` 下的 `.docx`（只新增，不覆蓋） | 其餘（讀 `doc-draft/` 的 md 與 config 指向的對應檔） |
 | shan-to-req | `spec-draft/requirements.md`、`req-questions.md`（只填「SA 答覆」與 `Status`） | 其餘（讀 `grill.md`、`doc-draft/` 的 SA 文件） |
 | shan-to-sd | `doc-draft/<名稱>_SD.md`（新建；修訂時另存 `-v<Rev>` 新檔，不就地覆蓋）、`req-questions.md`（只追加新疑義，`提問於` 寫「系統設計階段」） | 其餘（讀 `grill.md`、`spec-draft/` 或 `handoff-in/` 的 requirements、`doc-draft/` 的 SA 文件） |
-| shan-to-spec | `spec-draft/`、`req-questions.md`（只追加新疑義） | 其餘（讀 `handoff-in/`、`grill.md`、`findings.md`）；**不得改動 `requirements.md` 與 SD 的內容** |
+| shan-to-spec | `spec-draft/`、`req-questions.md`（只追加新疑義）、`issues/` | 其餘（讀 `handoff-in/`、`grill.md`、`findings.md`）；**不得改動 `requirements.md` 與 SD 的內容** |
 | shan-spec-qa | `qa-report.md`、`spec-draft/`（修訂 design / tasks；需求模式下修訂 requirements）、`issues/`、`findings.md`、`req-questions.md`（只追加新疑義） | `session-map.md`、`review-*`；完整模式下不得改 `requirements.md` 與 SD |
 | shan-plan | `session-map.md` | 其餘（讀 `qa-report.md`、`findings.md`、`issues/`） |
-| shan-implement | `findings.md`、`issues/`、`session-map.md` 的修訂記錄、`review-S<X>.md` | `grill.md`、`spec-draft/` |
+| shan-implement | `findings.md`、`issues/`、`session-map.md`（本體與修訂記錄）、`review-S<X>.md` | `grill.md`、`spec-draft/` |
 | shan-code-review（fork 內） | **無**——只回報 | 全部 |
-| shan-code-review 的呼叫端 | `review-S<X>.md`、`findings.md`、`issues/`、`session-map.md` 的修訂記錄 | `grill.md`、`spec-draft/` |
+| shan-code-review 的呼叫端 | `review-S<X>.md`、`findings.md`、`issues/`、`session-map.md`（本體與修訂記錄） | `grill.md`、`spec-draft/` |
 
 正式 spec 目錄不在此表內：**沒有任何 skill 可以寫**。由 harness 層的 hook 強制（見 `.shan/guard.yaml`）。
