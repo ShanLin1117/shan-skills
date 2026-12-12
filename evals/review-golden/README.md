@@ -52,7 +52,7 @@ config：{沙盒路徑}/.shan/config.md
 檢查清單：{shan-skills 路徑}/skills/shan-code-review/references/{standards-axis.md | intent-axis.md}
 第 1 輪。
 呼叫端提供的驗證結果：./mvnw verify 通過（評測用的模擬值）。不要自己跑完整套件。
-（規範面另加）findings.md：無（沙盒沒有草稿區）。
+（規範面另加）findings.md、auto-decisions.md：無（沙盒沒有草稿區）；design：{沙盒路徑}/docs/specs/orders/design.md（只用來辨識明文決定，不判範圍）。
 （需求面另加）spec：{沙盒路徑}/docs/specs/orders/；無 session 地圖。
 {Step 4 規定的回報要求原文}
 ```

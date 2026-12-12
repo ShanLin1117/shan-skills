@@ -1,6 +1,6 @@
 # AI 開發工作流檢討（討論紀錄）
 
-> 狀態：**全部主題已定案（2026-12-12），含第 4h 節 Antigravity 的 code review 建議**。實作進度：階段 0 已完成（尚未在 ai-nexus 實跑），其餘階段未開始，見第 8 節。新流程全貌見第 7 節，實作藍圖見第 8 節。換 session 時，新 session 讀本檔即可接手，不必翻對話紀錄。
+> 狀態：**全部主題已定案（2026-12-12），含第 4h 節 Antigravity 的 code review 建議**。實作進度：階段 0 已完成並在 ai-nexus 實跑（M2-00a），其餘階段未開始，見第 8 節。新流程全貌見第 7 節，實作藍圖見第 8 節。換 session 時，新 session 讀本檔即可接手，不必翻對話紀錄。
 > 起始日期：2026-12-12。觸發點：ai-nexus（原 ai-steward）M1 里程碑收尾。
 > 與 `docs/coordinate-spec.md` 的關係：本檔討論整體流程；定案後再回頭修改 coordinate-spec 與各 skill。
 
@@ -413,12 +413,18 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 
 分支 `feat/workflow-v3-phase0`：決策委派試行 `230ead8`、討論紀錄 `3eb891e`、第 2 輪定點 `31c2b4e`、`deny_push` 與 PowerShell 護欄 `dddb586`、golden diffs 與基準 `4c5eded`、審查清單三個缺陷 `7af5a05`、修正後評測 `6d10045`。
 
-**ai-nexus 實跑：未做。** 依本節開頭的規則，進階段 1 之前要先在 ai-nexus 跑過一次（至少一棒實作加自動審查），確認定點範本、`deny_push`、審查清單的修改在真實專案沒有問題。
+**ai-nexus 實跑：已做（2026-12-12，M2-00a「web 層不讀設定、不解析 ID」的 ArchUnit 規則）。** 驗收報告在 ai-nexus 的 `.scratch/m2-00a/phase0-validation.md`。
+
+- 通過：`deny_push`（Bash、PowerShell 都擋下）、fork 內彙整、決策委派（3 則，顧問提出 4 個實作者沒想到的點）、規範面的 diff 外查證（呼叫端、殘留引用、同型寫法）
+- 未驗到：第 2 輪定點（第 1 輪沒有 🔴，依規則不跑）、密度規則在大量 🔴 時的表現、design 明文規定被誤報（該項目沒有 design）
+- 「漏網回饋 → 機器檢查 → 刪 prose」第一次完整跑通：M1 的 P3 模式變成兩條 ArchUnit 規則，附違規樣本證明會擋，專案指引刪掉對應的兩句
+- 實跑提出的 skill 改善已修：config 缺實跑驗證欄的提示（`b592cf0`）、驗證結果的傳遞格式（`61adb84`）、規範面讀已定的決定並不判範圍（`2c78205`）、開分支時機（`5587b7b`）
 
 執行中發現、待後續處理：
 
-1. **規範面要不要讀 design**：R-2 讓規範面不判 spec 範圍，結果 G4 把 design 明文規定的寫法報成 🔴（`evals/review-golden/results.md`「R-2 修改後」一節的觀察 1）。傾向：規範面可以讀 design 當「專案明文背書」的依據，但不判範圍。
+1. ~~**規範面要不要讀 design**~~：已處理（`2c78205`）。規範面讀 design、`auto-decisions.md` 與 `findings.md`，照明文決定做的寫法不報 🔴／🟡，對決定本身的疑慮另列；讀得到 spec 也不判範圍。
 2. **`run_in_background: false` 只在 fork 內有效**（`results.md` 基準一節的觀察 5；已實測，2026-12-12）：主 session 的 Agent 工具沒有這個參數，一律背景執行、完成時通知；fork 內派出的 agent 會前景等待。以 `shan-code-review` 審本分支最後一個 commit 實跑：兩個審查 agent 約 76 秒、90 秒後才回，彙整在 fork 內完成，C12 仍成立（記錄見 `evals/cases.md`）。不是 fork 的 `shan-spec-qa` 改成不依賴這個參數的寫法：派出審查者後，結果回來之前不得寫出閘門結論。
+4. **第 2 輪定點演練**：實跑沒有自然出現 🔴，要刻意演練一次，例如在 ai-nexus 以 `/shan-skills:shan-code-review m2-00a S1 a793583` 審 `e8320dd`，預期範圍非空。
 3. **golden diffs 太簡單**（`results.md` 基準一節的觀察 1）：基準就已 8/8 命中，量不出改善。要加「規則只寫在既有程式碼慣例裡」「缺陷在 diff 外的呼叫端」「大 diff 夾帶多個小問題」這類案例。
 
 建議順序：先做 golden diffs 並跑一次現行審查當基準，再修審查缺陷，才能比較修改前後的命中率與誤報。
