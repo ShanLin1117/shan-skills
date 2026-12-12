@@ -76,3 +76,15 @@ C1–C13 對應設計文件「實跑證據」的偏差（E1–E10），C14 起�
 **C13 未驗**：需要連續兩棒才驗得到開場的集合比對。
 
 **該輪自己抓到的兩則 🔴**（已修，`926085f`）：Step 6 改採呼叫端驗證結果後，「未提供」成為判定規則的未定義狀態；契約的 review 檔範本沒跟著 Step 7 同步，導致 C12 的證據行永遠寫不出來。兩則都是 C12 修正自己帶進來的新缺口——正是「每一輪的發現多半源自上一輪的修法」那個形狀。
+
+### 2026-12-12 — C12 複驗：`run_in_background` 在主 session 與 fork 內的差異
+
+**起因**：golden diffs 評測（`evals/review-golden/`）在主 session 以 `run_in_background: false` 派出 24 個審查 agent，全部仍以背景執行回傳。查證後發現主 session 的 Agent 工具**沒有這個參數**，一律背景執行、完成時以通知喚回；參數被靜默忽略。C12 的修法正是建立在這個參數上，因此需要複驗。
+
+**範圍**：以 `shan-skills:shan-code-review` 審 `feat/workflow-v3-phase0` 的最後一個 commit（`6d10045..a5d5506`，只改 `docs/workflow-discussion.md`）。同 2026-10-01 的模擬輪，本 repo 沒有 config、spec、草稿區。
+
+**C12 ☑（模擬輪，複驗）**。fork 在同一個訊息區塊派出兩個審查 agent，兩個呼叫分別約 76 秒、90 秒後才回傳，之後 fork 才做 Step 5～7；「審查方式」行寫「彙整於 fork 內完成」；fork 自行裁定了兩則相鄰發現。結論：**fork 內派出的 agent 會前景等待**，C12 的防線仍有效。
+
+**連帶影響**：`shan-spec-qa` 不是 fork skill，在主 session 執行，它寫的「`run_in_background: false` 是硬性的」在那裡無效。改為不依賴參數的寫法：派出審查者後，結果回來之前不得寫出閘門結論或結束本閘門。
+
+**注意**：只實跑一次，且行為取決於工具版本。之後若 fork 內也改成一律背景執行，C12 會重新失效，屆時要改用其他方式等待（例如 fork 結束前檢查兩份報告都已取得）。
