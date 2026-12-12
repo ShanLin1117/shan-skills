@@ -82,7 +82,7 @@ disable-model-invocation: true
 
 **非 git repo**：整個跳過 `git log` / `git remote` / `.gitignore` 這幾項，不要執行它們再收一堆錯誤訊息。I 節的 Remote 寫「無 remote（非 git）」，預設姿態照「一切產出留在本機」。
 
-已經存在 `.shan/config.md` 時，讀它，並把這次探索當成**更新**而不是重寫——保留使用者手改過的內容。第一行不是 `<!-- shan-config: v2 -->` 就是舊版，升級時保留內容、補齊 v2 新欄位。
+已經存在 `.shan/config.md` 時，讀它，並把這次探索當成**更新**而不是重寫——保留使用者手改過的內容。第一行不是 `<!-- shan-config: v2 -->` 就是舊版，升級時保留內容、補齊 v2 新欄位。**首行已是 v2 也要逐節比對 [config-template.md](./config-template.md)**：v2 之後陸續新增的欄位（例如 D 節「實跑驗證」）在早期產生的 config 裡沒有，把缺的欄位列出來逐一問，不要因為版本標記相同就略過。
 
 ---
 
