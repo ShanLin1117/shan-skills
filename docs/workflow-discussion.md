@@ -1,6 +1,6 @@
 # AI 開發工作流檢討（討論紀錄）
 
-> 狀態：**全部主題已定案（2026-12-12），含第 4h 節 Antigravity 的 code review 建議**。實作進度：階段 0 已完成並在 ai-nexus 實跑（M2-00a），其餘階段未開始，見第 8 節。新流程全貌見第 7 節，實作藍圖見第 8 節。換 session 時，新 session 讀本檔即可接手，不必翻對話紀錄。
+> 狀態：**全部主題已定案（2026-12-12），含第 4h 節 Antigravity 的 code review 建議**。實作進度：階段 0 已完成並在 ai-nexus 實跑（M2-00a）；階段 1 已實作、尚未實跑；其餘階段未開始，見第 8 節。新流程全貌見第 7 節，實作藍圖見第 8 節。換 session 時，新 session 讀本檔即可接手，不必翻對話紀錄。
 > 起始日期：2026-12-12。觸發點：ai-nexus（原 ai-steward）M1 里程碑收尾。
 > 與 `docs/coordinate-spec.md` 的關係：本檔討論整體流程；定案後再回頭修改 coordinate-spec 與各 skill。
 
@@ -445,7 +445,9 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 | tree hash 驗證印記（寫入與比對） | 新增 `scripts/` 腳本；`shan-implement` 驗證閘門；config D 節欄位 | C-1 |
 | 「沒在目標環境實跑過不能勾完成」 | `skills/shan-implement/SKILL.md` | C-1 |
 
-**設計草案（2026-12-12，待確認）**
+**實作狀態（2026-12-12）：已實作，尚未在 ai-nexus 實跑。** 分支 `feat/workflow-v3-phase1`：`verify-stamp.sh` 與 21 個測試案例 `e5276d9`、skill 與草稿區契約接上印記 `663e003`。與草案的差異：`check` 加上 `--allow`，放行驗證後才改的任務勾選與進度文件，否則 Step 8「先勾選再 commit」必然不符。
+
+**設計（使用者 2026-12-12 核可）**
 
 1. **先 stage、再驗證、再 commit**：實作者把要 commit 的檔案 `git add` 好才跑完整驗證。印記記的是當下 index 的 tree（`git write-tree`），也就是「即將 commit 的內容」；commit 之後比對 commit 的 tree 與印記，相同才算驗證過。驗證失敗時不會多出修正 commit，commit 前也已經有證據。
 2. **新增 `scripts/verify-stamp.sh`**（跨專案，任何驗證指令都能包）：
