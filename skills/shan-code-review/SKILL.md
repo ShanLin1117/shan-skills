@@ -44,7 +44,7 @@ argument-hint: "[feature-slug] [S{X}] [定點 ref]"
 
 **在 spawn 任何 subagent 之前**把範圍釘死。壞掉的 ref 或空 diff 要在這一步結束，**不要炸在兩個平行的 subagent 裡面**。
 
-定點的來源依序：參數 → 第 2 輪以後取記錄檔上一輪的修正 commit → session 地圖「每棒開場固定動作」提到的上一棒最後 commit → `git merge-base <上游分支> HEAD`。
+定點的來源依序：參數 → 第 2 輪以後取記錄檔上一輪標題「範圍 <定點>...<HEAD>」裡的 `<HEAD>`（上一輪審到的最後一個 commit。**不是修正 commit**：拿修正 commit 當定點，修正本身會被排除在範圍外，範圍變成空的）→ session 地圖「每棒開場固定動作」提到的上一棒最後 commit → `git merge-base <上游分支> HEAD`。
 
 ```bash
 git rev-parse <定點>                 # 先確認 ref 解得開
@@ -92,7 +92,9 @@ git diff HEAD                        # 尚未 commit 的工作目錄異動
 - 該面向檢查清單的路徑：規範面 `${CLAUDE_SKILL_DIR}/references/standards-axis.md`，需求面 `${CLAUDE_SKILL_DIR}/references/intent-axis.md`
 - 第幾輪；第 2 輪以後附 `review-S<X>.md` 的路徑，並原文帶入「多輪審查」的第 2 輪規則
 - 呼叫端提供的驗證結果（指令與通過／失敗數），並告知**不要自己跑完整套件**（見 Step 6）
-- 「每則發現附檔案與位置、附具體失敗情境或引用的規範原文、標好分級（🔴 / 🟡 / 🟢）；單一面向報告 600 字以內」
+- 「每則發現附檔案與位置、附具體失敗情境或引用的規範原文、標好分級（🔴 / 🟡 / 🟢）；依檢查清單的回報要求寫精不寫長，🔴 不得因篇幅省略」
+
+**規範面 prompt 另加**：`<草稿區>/<slug>/findings.md` 的路徑（存在時）。規範面**不給** spec——「有沒有超出 spec」由需求面判。
 
 **需求面 prompt 另加**：spec 路徑（或「無 spec，走無 spec 模式」）、session 地圖的 S{X} 段路徑（若有）。
 
@@ -174,7 +176,7 @@ agent 本體已內建前置紀律（先形成預期再看 diff、追蹤被刪掉
 3. 修正後依 config G 節「審查修正的 commit 政策」提請 commit，提請時列出修了哪些 🔴 與有異議的項目
 4. 依草稿區契約寫 `<草稿區>/<slug>/review-S<X>.md`（第 1 輪也要寫；「審查方式」那一行照抄上面）
 5. 跨棒事實追加到 `findings.md`；spec 層級的問題在 `issues/` 開票；session 地圖與現況不符就改地圖並追加修訂記錄
-6. 需要第 2 輪：另開乾淨視窗跑 `/shan-skills:shan-code-review <slug> S<X> <修正 commit>`
+6. 需要第 2 輪：另開乾淨視窗跑 `/shan-skills:shan-code-review <slug> S<X> <本輪審到的 HEAD>`（定點是本輪報告「範圍」寫的 HEAD，不是修正 commit，否則範圍為空）
 ```
 
 **判定通過的條件**：需求面全數符合、規範面無 🔴、**兩個面向都確實執行過**、**有驗證結果且全綠**（或環境因素被擋住時明確標記）。🟡 / 🟢 不影響通過判定。

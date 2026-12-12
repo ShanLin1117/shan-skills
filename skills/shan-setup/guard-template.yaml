@@ -28,10 +28,11 @@ protected_existing_paths:
   - ".shan/guard.yaml"
   - ".shan/config.md"
 
-# PreToolUse 對 Bash 的檢查，只看含 git 的指令。
+# PreToolUse 對 Bash 與 PowerShell 的檢查，只看含 git 的指令。
 git:
   default_branch: "<例：master>"
   deny_commit_on_default_branch: true   # 在 default_branch 上執行 git commit 即拒絕
   deny_amend: true                      # git commit --amend
   deny_no_verify: true                  # --no-verify
   deny_force_push: true                 # push --force / -f / --force-with-lease
+  deny_push: true                       # 任何 git push；push 由使用者在項目閘門親自執行（自動模式的前提）

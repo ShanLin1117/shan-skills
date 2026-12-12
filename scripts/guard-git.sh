@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PreToolUse（Bash）：依 .shan/guard.yaml 的 git 節攔下四類「絕不該做」的 git 指令。
+# PreToolUse（Bash、PowerShell）：依 .shan/guard.yaml 的 git 節攔下「絕不該做」的 git 指令。
 # 「未經同意不 commit」無法由 hook 判斷同意，不在此處理。
 
 # shellcheck source=lib.sh
@@ -12,13 +12,15 @@ CMD="$(json_get tool_input.command)"
 [ -z "$CMD" ] && exit 0
 case "$CMD" in *git*) ;; *) exit 0 ;; esac
 
-# git 子指令的定位：行首或 ; & | 之後的 git [-C <dir>] <sub>
-GIT_PREFIX='(^|[;&|][[:space:]]*)git[[:space:]]+(-C[[:space:]]+[^[:space:]]+[[:space:]]+)?'
+# git 子指令的定位：行首或 ; & | ( { 之後的 git[.exe] [-C <dir>] <sub>
+# PowerShell 的 `& git`、`(git ...)`、`git.exe` 也涵蓋
+GIT_PREFIX='(^|[;&|({][[:space:]]*)git(\.exe)?[[:space:]]+(-C[[:space:]]+[^[:space:]]+[[:space:]]+)?'
 is_git_sub() { [[ "$CMD" =~ ${GIT_PREFIX}$1([[:space:]]|$) ]]; }
 
 DENY_AMEND="$(yaml_kv "$GUARD" deny_amend)"
 DENY_NO_VERIFY="$(yaml_kv "$GUARD" deny_no_verify)"
 DENY_FORCE_PUSH="$(yaml_kv "$GUARD" deny_force_push)"
+DENY_PUSH="$(yaml_kv "$GUARD" deny_push)"
 DENY_COMMIT_DEFAULT="$(yaml_kv "$GUARD" deny_commit_on_default_branch)"
 DEFAULT_BRANCH="$(yaml_kv "$GUARD" default_branch)"
 
@@ -33,6 +35,10 @@ fi
 if [ "$DENY_FORCE_PUSH" = "true" ] && is_git_sub push \
    && [[ "$CMD" =~ (--force|--force-with-lease|[[:space:]]-f([[:space:]]|$)) ]]; then
   deny "shan-guard：禁止 force push（.shan/guard.yaml: deny_force_push）。不得改寫已 push 的歷史。"
+fi
+
+if [ "$DENY_PUSH" = "true" ] && is_git_sub push; then
+  deny "shan-guard：禁止 agent 執行 git push（.shan/guard.yaml: deny_push）。push 由使用者在項目閘門親自執行；需要時請使用者在自己的終端機推送。"
 fi
 
 if [ "$DENY_COMMIT_DEFAULT" = "true" ] && [ -n "$DEFAULT_BRANCH" ] && is_git_sub commit; then
