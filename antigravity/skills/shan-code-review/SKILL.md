@@ -41,7 +41,7 @@ description: 審查一段異動的兩個面向 code review——規範面（是�
 
 **在啟動審查 workflow 之前**把範圍釘死。壞掉的 ref 或空 diff 要在這一步結束，**不要炸在平行的 subagent 裡面**。
 
-定點的來源依序：參數 → 第 2 輪以後取記錄檔上一輪的修正 commit → session 地圖「每棒開場固定動作」提到的上一棒最後 commit → `git merge-base <上游分支> HEAD`。
+定點的來源依序：參數 → 第 2 輪以後取記錄檔上一輪標題「範圍 <定點>...<HEAD>」裡的 `<HEAD>`（上一輪審到的最後一個 commit。**不是修正 commit**：拿修正 commit 當定點，修正本身會被排除在範圍外，範圍變成空的）→ session 地圖「每棒開場固定動作」提到的上一棒最後 commit → `git merge-base <上游分支> HEAD`。
 
 以 `run_command` 檢查：
 
@@ -164,7 +164,7 @@ git diff HEAD                        # 尚未 commit 的工作目錄異動
 3. 修正後依 config G 節「審查修正的 commit 政策」提請 commit，提請時列出修了哪些 🔴 與有異議的項目
 4. 依草稿區契約寫 `<草稿區>/<slug>/review-S<X>.md`（第 1 輪也要寫；「審查方式」那一行照抄上面）
 5. 跨棒事實追加到 `findings.md`；spec 層級的問題在 `issues/` 開票；session 地圖與現況不符就改地圖並追加修訂記錄
-6. 需要第 2 輪：另開乾淨視窗跑 `/shan-code-review <slug> S<X> <修正 commit>`
+6. 需要第 2 輪：另開乾淨視窗跑 `/shan-code-review <slug> S<X> <本輪審到的 HEAD>`（定點是本輪報告「範圍」寫的 HEAD，不是修正 commit，否則範圍為空）
 ```
 
 **判定通過的條件**：需求面全數符合、規範面無 🔴、**兩個面向都確實執行過**、**有驗證結果且全綠**（或環境因素被擋住時明確標記）。🟡 / 🟢 不影響通過判定。
