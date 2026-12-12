@@ -21,6 +21,7 @@
 | `issues/NN-<slug>.md` | 使用者、後續棒次、shan-plan、shan-decision-advisor | 一票一檔；`Status:` 可改；`## Comments` 只追加 | 至 `resolved` |
 | `review-S<X>.md` | 下一輪審查、shan-implement（開場與收尾檢查漏審）、shan-decision-advisor | 每輪追加 | 該棒收斂後凍結 |
 | `auto-decisions.md` | 使用者（commit 閘門）、shan-decision-advisor、後續棒次 | 只追加 | 全案 |
+| `verify-S<X>.json`、`verify-S<X>.log` | shan-implement（commit 後比對）、shan-code-review（比對）、使用者 | 每次驗證覆寫（由 `scripts/verify-stamp.sh` 產生，不手寫） | 該棒收斂後保留作證據 |
 
 誰可以寫哪個檔，只看文末的「誰可以寫什麼」。
 
@@ -243,6 +244,7 @@ Spec 任務: 任務 1.3（S2）
 **審查方式**：fork 的 shan-code-review，第 N 輪，兩個面向各一 agent 平行（shan-review-standards / shan-review-intent），彙整於 fork 內完成
 **判定**：通過 / 有問題已修正 / 待確認
 **實跑驗證**：<跑了什麼、看到什麼（證據擇要）| 不適用：<理由> | 未跑：<原因>>
+**印記**：<相符（tree <前 12 碼>，`verify-S<X>.json`）| 不符：<原因> | 無印記>
 
 ### 已修正（修正 commit: <sha>）
 - 🔴 <問題> → <怎麼修的>
@@ -290,6 +292,17 @@ Spec 任務: 任務 1.3（S2）
 
 編號全案連續、不重排。使用者在 commit 閘門推翻時，追加一則「更正 AD<N>」，寫明改成什麼。
 
+## `verify-S<X>.json`
+
+`shan-implement` 以 `scripts/verify-stamp.sh run` 包住完整驗證時產生，證明「即將 commit 的這份內容」驗證過；同名 `.log` 是驗證指令的完整輸出。**只由腳本寫，不手寫、不手改。** 主要欄位：
+
+- `tree`：驗證當下 index 的 tree（`git write-tree`）
+- `command`、`started`、`finished`、`exit_code`
+- `valid`、`invalid_reason`：驗證期間 index 變動或追蹤中的檔案被改時為 `false`
+- `untracked_count`、`untracked`：參與了驗證、但不在 index 的未追蹤檔
+
+比對用 `verify-stamp.sh check <印記> [--allow <glob>]… [commit]`：commit 的 tree 與 `tree` 相同（差異只在 `--allow` 放行的路徑也算）、`exit_code` 為 0、`valid` 為 `true`，才算相符。同一棒重跑驗證就覆寫；審查與交接引用的永遠是最後一次。
+
 ---
 
 ## 誰可以寫什麼
@@ -306,7 +319,7 @@ Spec 任務: 任務 1.3（S2）
 | shan-to-spec | `spec-draft/`、`req-questions.md`（只追加新疑義）、`issues/` | 其餘（讀 `handoff-in/`、`grill.md`、`findings.md`）；**不得改動 `requirements.md` 與 SD 的內容** |
 | shan-spec-qa | `qa-report.md`、`spec-draft/`（修訂 design / tasks；需求模式下修訂 requirements）、`issues/`、`findings.md`、`req-questions.md`（只追加新疑義） | `session-map.md`、`review-*`；完整模式下不得改 `requirements.md` 與 SD |
 | shan-plan | `session-map.md` | 其餘（讀 `qa-report.md`、`findings.md`、`issues/`） |
-| shan-implement | `findings.md`、`issues/`、`session-map.md`（本體與修訂記錄）、`review-S<X>.md`、`auto-decisions.md` | `grill.md`、`spec-draft/` |
+| shan-implement | `findings.md`、`issues/`、`session-map.md`（本體與修訂記錄）、`review-S<X>.md`、`auto-decisions.md`、`verify-S<X>.json` 與 `.log`（只經 `verify-stamp.sh`） | `grill.md`、`spec-draft/` |
 | shan-decision-advisor | **無**——只回報 | 全部 |
 | shan-code-review（fork 內） | **無**——只回報 | 全部 |
 | shan-code-review 的呼叫端 | `review-S<X>.md`、`findings.md`、`issues/`、`session-map.md`（本體與修訂記錄） | `grill.md`、`spec-draft/` |
