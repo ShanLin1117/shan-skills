@@ -78,6 +78,7 @@ PG（程式專案）                                      handoff-in/
 | `shan-plan` | 把任務清單切成 session 邊界，產出地圖與每棒的開場 prompt | 任務數超過 3，要開始實作 |
 | `shan-implement` | 議定測試切入點 → 紅綠迴圈 → 驗證閘門 → 收尾交棒 → 自動審查。只做被指派的那一棒 | 動工一棒 |
 | `shan-code-review` | 在 fork 出來的乾淨 context 平行 spawn 兩個面向審查 agent，並排回報、不跨面向重排、**只回報不動手** | 一棒 commit 之後（自動），或另開視窗做第 2 輪／最終把關 |
+| `shan-humanize` | 不在主流程上的輔助工具：依 26 項 AI 寫作痕跡清單改寫文字，保留事實與原意；格式契約與使用者範本優先於清單，程式碼、表格識別字、交接區塊不動，spec 目錄的檔案只列改前／改後不寫回 | 分析書、SD 草稿、PR 說明或文章讀起來太像 AI，要交付或發布前 |
 
 除了 `shan-code-review`，其餘都掛 `disable-model-invocation: true`——**只能手動叫**，不會自動觸發。`shan-code-review` 不能掛這個旗標，因為它擋的是「模型的一切呼叫」而不只是自動觸發，掛了 `shan-implement` 就無法在 commit 後呼叫它；改以 description 明寫「只在自動輪或使用者明確呼叫時使用」來防誤觸發。呼叫名是 `/shan-skills:shan-grill`，短別名 `/shan-grill` 在沒有同名 skill 時也能用。
 
@@ -154,7 +155,7 @@ skill 層的評測是手動清單，見 [evals/cases.md](./evals/cases.md)。
 
 ```
 .claude-plugin/plugin.json      plugin manifest
-skills/shan-*/                  十二支 skill（shan-setup 含 config / guard 樣板、spec / 需求分析書 / SD 格式預設與 docx 對應樣板；shan-code-review 含兩個面向檢查清單）
+skills/shan-*/                  十三支 skill（shan-setup 含 config / guard 樣板、spec / 需求分析書 / SD 格式預設與 docx 對應樣板；shan-code-review 含兩個面向檢查清單；shan-humanize 含 26 項痕跡清單與上游 MIT 授權）
 agents/                         shan-review-standards、shan-review-intent
 hooks/hooks.json                PreToolUse 註冊
 scripts/                        guard-protected-paths.sh、guard-git.sh、lib.sh
