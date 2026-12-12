@@ -1,0 +1,30 @@
+package com.example.shop.order;
+
+import com.example.shop.common.BusinessException;
+import com.example.shop.common.ErrorCode;
+import com.example.shop.product.ProductRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class OrderService {
+
+    private final OrderRepository orders;
+    private final ProductRepository products;
+
+    public OrderService(OrderRepository orders, ProductRepository products) {
+        this.orders = orders;
+        this.products = products;
+    }
+
+    /** 查詢單筆訂單（REQ-2.1）。 */
+    @Transactional(readOnly = true)
+    public OrderDetail get(long id) {
+        Order o = orders.findById(id)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, ErrorCode.ORDER_NOT_FOUND));
+        return new OrderDetail(o.getId(), o.getOrderNo(), o.getProductId(), o.getQuantity(),
+                o.getRecipientName(), o.getRecipientPhone(), o.getRecipientAddress(),
+                o.getStatus(), o.getCreatedAt());
+    }
+}
