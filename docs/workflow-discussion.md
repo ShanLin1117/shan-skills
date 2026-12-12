@@ -374,6 +374,7 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 | 2026-12-12 | spec 同步與審查迴圈 | 採第 4f 節：design 分三層、同步在項目結束時一次做、審查迴圈維持現狀並修範本 | 同步量由 design 粒度決定；第 2 輪的問題在範本而非 context |
 | 2026-12-12 | 自動模式節奏與可操作成果 | 採第 4g 節：前置批次、閘門依風險擋或不擋、`demo.md`、薄垂直切片優先 | 驗收閘門與自動模式的衝突；使用者兩次想自己操作 |
 | 2026-12-12 | 審查強化（Antigravity 建議） | 採第 4h 節：修三個審查缺陷、高風險加第三軸與 Spring Boot 審查包、golden diffs 評測、Gate 補累積 🟡 | 三個缺陷查證成立；M1 的 🔴 集中在第三軸的範圍；目前沒有測審查強度 |
+| 2026-12-12 | 實跑標的與排程 | 每階段的 ai-nexus 實跑用 M2 第 0 步項目；整體順序為工作流階段 1～5 → 瘦身 plan.md → M2 開發 | 使用者要先把流程做完再開發；第 0 步本來就排在功能開發之前 |
 
 ## 7. 新流程全貌（定案版）
 
@@ -407,7 +408,7 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 
 ## 8. 實作藍圖
 
-依相依關係排序。每個階段完成後在 ai-nexus 實際跑一次再進下一階段；M2 是主要試跑場。
+依相依關係排序。每個階段完成後在 ai-nexus 實際跑一次再進下一階段。**實跑標的用 M2 第 0 步的驗證基礎建設項目**（例如 M2-00a），不用 M2 的功能項目：使用者的排程是先完成全部階段、再瘦身 ai-nexus 的 plan.md，之後才開始 M2 開發（2026-12-12 決定）。
 
 ### 階段 0：小修正與收尾（彼此獨立，風險低）——已完成（2026-12-12）
 
@@ -443,6 +444,19 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 |---|---|---|
 | tree hash 驗證印記（寫入與比對） | 新增 `scripts/` 腳本；`shan-implement` 驗證閘門；config D 節欄位 | C-1 |
 | 「沒在目標環境實跑過不能勾完成」 | `skills/shan-implement/SKILL.md` | C-1 |
+
+**設計草案（2026-12-12，待確認）**
+
+1. **先 stage、再驗證、再 commit**：實作者把要 commit 的檔案 `git add` 好才跑完整驗證。印記記的是當下 index 的 tree（`git write-tree`），也就是「即將 commit 的內容」；commit 之後比對 commit 的 tree 與印記，相同才算驗證過。驗證失敗時不會多出修正 commit，commit 前也已經有證據。
+2. **新增 `scripts/verify-stamp.sh`**（跨專案，任何驗證指令都能包）：
+   - `run <印記檔> -- <完整驗證指令>`：開始前要求追蹤中的檔案沒有未 stage 的修改；記下 index tree 與「未追蹤且未被忽略」的檔案清單；執行指令並把輸出存成 log；結束後重算 tree，期間有檔案被改就判印記作廢；寫出印記（tree、指令、起訖時間、結束代碼、log 路徑、未追蹤檔清單）
+   - `check <印記檔> [commit]`：commit 的 tree 等於印記的 tree、且結束代碼為 0 才通過，否則列出原因
+3. **未追蹤檔只記錄不拒絕**：專案裡常有使用者自己的未追蹤文件（ai-nexus 就有），全面拒絕會讓每一棒都卡住。印記列出清單，`check` 時提醒「這些檔案參與了驗證卻沒有進 commit」。
+4. **`shan-implement`**：Step 7 的完整驗證一律經 `verify-stamp.sh run`，印記放 `<草稿區>/<slug>/verify-S<X>.json`；Step 8 commit 後立刻 `check`，不符就重跑驗證，不可沿用舊印記；交給審查的「驗證：」字串附上印記比對結果。
+5. **勾選完成的條件**：tasks 或計畫項目要勾選，必須「印記相符」且「實跑有證據或寫明不適用的理由」；實跑是「未跑」時不勾，標「未驗證」並在 `findings.md` 記一筆待辦。
+6. **`shan-code-review`**：有印記時，fork 自己跑一次 `check`（秒級），不符就判待確認。
+7. **草稿區契約**登記 `verify-S<X>.json`；新增 `tests/verify-stamp-test.mjs`，涵蓋：正常通過、有未 stage 修改時拒絕、驗證期間改檔判作廢、commit 後多改一個檔的不符、驗證失敗的結束代碼。
+8. **ai-nexus 實跑**：拿 M2 第 0 步的下一個項目跑一棒，確認印記能包住 `tools/verify-remote.ps1` 與本機備援 `verify-queue.ps1`。
 
 專案端（ai-nexus M2 第 0 步，不在 shan-skills）：worktree 驗證隔離、把 M1 盤點的模式寫成 ArchUnit／CPD 等機器檢查、刪掉專案指引對應列（B-1、C-2）。
 
