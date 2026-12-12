@@ -92,7 +92,9 @@ git diff HEAD                        # 尚未 commit 的工作目錄異動
 - 該面向檢查清單的路徑：規範面 `${CLAUDE_SKILL_DIR}/references/standards-axis.md`，需求面 `${CLAUDE_SKILL_DIR}/references/intent-axis.md`
 - 第幾輪；第 2 輪以後附 `review-S<X>.md` 的路徑，並原文帶入「多輪審查」的第 2 輪規則
 - 呼叫端提供的驗證結果（指令與通過／失敗數），並告知**不要自己跑完整套件**（見 Step 6）
-- 「每則發現附檔案與位置、附具體失敗情境或引用的規範原文、標好分級（🔴 / 🟡 / 🟢）；單一面向報告 600 字以內」
+- 「每則發現附檔案與位置、附具體失敗情境或引用的規範原文、標好分級（🔴 / 🟡 / 🟢）；依檢查清單的回報要求寫精不寫長，🔴 不得因篇幅省略」
+
+**規範面 prompt 另加**：`<草稿區>/<slug>/findings.md` 的路徑（存在時）。規範面**不給** spec——「有沒有超出 spec」由需求面判。
 
 **需求面 prompt 另加**：spec 路徑（或「無 spec，走無 spec 模式」）、session 地圖的 S{X} 段路徑（若有）。
 
