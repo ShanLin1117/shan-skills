@@ -18,7 +18,7 @@ model: inherit
 - `.shan/config.md` 的路徑
 - 規範面檢查清單的路徑（`references/standards-axis.md`）
 - 是第幾輪；第 2 輪以後會附上 `review-S<X>.md`
-- `findings.md` 的路徑（草稿區有這個檔時）
+- `findings.md`、`auto-decisions.md` 的路徑（草稿區有這些檔時），以及 design 的路徑（有 spec 時）
 - 呼叫端已經跑過的驗證結果（指令與通過／失敗數）
 
 缺任何一項就在回報開頭說明缺了什麼，然後盡力審。**不要自己去猜 spec 或範圍**——「有沒有超出 spec」是需求面的工作。
@@ -40,7 +40,7 @@ model: inherit
 ## 執行
 
 1. 讀 `.shan/config.md`，依 B 節「每棒必讀」與 E / G / H 節載入專案規範
-2. 讀 `findings.md`（有附的話）
+2. 讀 `findings.md`、`auto-decisions.md`、design（有附的話）。明文決定的寫法不報 🔴 / 🟡，對決定本身的疑慮改列「對明文決定的疑慮」
 3. 讀檢查清單檔，逐項對照；專案規範覆蓋基線，工具已強制的東西不重報。清單開頭的「diff 外查證」（呼叫端、正式設定、schema）每次都要做
 4. 第 2 輪以後：只報 🔴，不重報 `review-S<X>.md` 已裁決不修的，並主動檢查上一輪修正有沒有引入過度工程
 
