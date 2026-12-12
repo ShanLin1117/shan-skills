@@ -409,7 +409,15 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 
 依相依關係排序。每個階段完成後在 ai-nexus 實際跑一次再進下一階段；M2 是主要試跑場。
 
-### 階段 0：小修正與收尾（彼此獨立，風險低）
+### 階段 0：小修正與收尾（彼此獨立，風險低）——已完成（2026-12-12）
+
+分支 `feat/workflow-v3-phase0`：決策委派試行 `230ead8`、討論紀錄 `3eb891e`、第 2 輪定點 `31c2b4e`、`deny_push` 與 PowerShell 護欄 `dddb586`、golden diffs 與基準 `4c5eded`、審查清單三個缺陷 `7af5a05`、修正後評測 `6d10045`。
+
+執行中發現、待後續處理：
+
+1. **規範面要不要讀 design**：R-2 讓規範面不判 spec 範圍，結果 G4 把 design 明文規定的寫法報成 🔴（`evals/review-golden/results.md` 觀察 1）。傾向：規範面可以讀 design 當「專案明文背書」的依據，但不判範圍。
+2. **`run_in_background: false` 沒有生效**：評測時以這個參數呼叫審查 agent，實際仍以背景執行回傳。`shan-code-review` Step 4 依賴前景執行（C12），要在 fork 內實測一次，確認彙整沒有掉回呼叫端。
+3. **golden diffs 太簡單**：基準就已 8/8 命中，量不出改善。要加「規則只寫在既有程式碼慣例裡」「缺陷在 diff 外的呼叫端」「大 diff 夾帶多個小問題」這類案例。
 
 建議順序：先做 golden diffs 並跑一次現行審查當基準，再修審查缺陷，才能比較修改前後的命中率與誤報。
 
