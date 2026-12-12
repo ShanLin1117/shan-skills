@@ -54,6 +54,7 @@ function run(name, expect, script, input, env = {}) {
 const P = "guard-protected-paths.sh", G = "guard-git.sh";
 const W = (rel) => ({ tool_name: "Write", tool_input: { file_path: path.join(SBW, rel), content: "x" } });
 const B = (command) => ({ tool_name: "Bash", tool_input: { command } });
+const PS = (command) => ({ tool_name: "PowerShell", tool_input: { command } });
 
 run("spec requirements 拒絕（Windows 絕對路徑）", "deny", P, W("\\.kiro\\specs\\foo\\requirements.md"));
 run("spec design 拒絕（相對路徑）", "deny", P, { tool_name: "Edit", tool_input: { file_path: ".kiro/specs/foo/design.md" } });
@@ -84,9 +85,20 @@ run("非 git 指令含 --amend 字樣放行", "allow", G, B("grep -rn -- --amend
 run("grep -f 不當 force push", "allow", G, B("grep -f patterns file"));
 run("git push 正常放行", "allow", G, B("git push -u origin feat/x"));
 run("git 指令在 cwd 以外的 -C 目錄仍以專案根判斷分支", "deny", G, B("git -C /tmp commit -m x"));
+run("PowerShell：master 上 commit 拒絕", "deny", G, PS('git add a; git commit -m "feat: x"'));
+run("PowerShell：& git push --force 拒絕", "deny", G, PS("& git push --force origin feat"));
+run("PowerShell：git.exe commit --amend 拒絕", "deny", G, PS("git.exe commit --amend --no-edit"));
+run("PowerShell：Get-ChildItem 放行", "allow", G, PS("Get-ChildItem -Force"));
 git("checkout", "-q", "-b", "feat/x");
 run("feature 分支 commit 放行", "allow", G, B("git commit -m x"));
 run("feature 分支 amend 仍拒絕", "deny", G, B("git commit --amend"));
+writeFileSync(guardPath, GUARD.replace("deny_force_push: true", "deny_force_push: true\n  deny_push: true"));
+run("deny_push：git push 拒絕", "deny", G, B("git push -u origin feat/x"));
+run("deny_push：PowerShell git push 拒絕", "deny", G, PS("git push origin feat/x"));
+run("deny_push：串在 commit 後面的 push 拒絕", "deny", G, B("git commit -m x && git push"));
+run("deny_push：git log 仍放行", "allow", G, B("git log --oneline -3"));
+run("deny_push：grep push 字樣不誤判", "allow", G, B("grep -rn 'git push' docs/"));
+writeFileSync(guardPath, GUARD);
 run("SHAN_GUARD_OFF=1 放行", "allow", P, W("\\.kiro\\specs\\foo\\design.md"), { SHAN_GUARD_OFF: "1" });
 renameSync(guardPath, guardPath + ".bak");
 run("無 guard.yaml 靜默放行", "allow", P, W("\\.kiro\\specs\\foo\\design.md"));

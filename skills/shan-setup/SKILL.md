@@ -173,6 +173,7 @@ disable-model-invocation: true
 | 審查的輸入 | `commit 後的 diff` / `工作目錄亦可` | commit 後的 diff——審查範圍才有清楚邊界 |
 | 審查修正的 commit 政策 | `每輪一個 follow-up` / `整棒一個 follow-up` / `併入原 commit` | 專案既有規範為準；沒有就 `整棒一個 follow-up` |
 | amend 政策 | `禁止` / `僅限未 push` / `不限` | `禁止`——與 `guard.yaml` 的 `deny_amend` 同步 |
+| agent 可否 push | `禁止（由使用者親自 push）` / `經使用者同意後可以` | `禁止`——與 `guard.yaml` 的 `deny_push` 同步；自動模式的前提是 push 只由人做 |
 
 ---
 
