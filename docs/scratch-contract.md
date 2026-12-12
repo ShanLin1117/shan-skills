@@ -17,9 +17,10 @@
 | `req-questions.md` | 使用者、shan-grill-sa、shan-to-req、shan-to-spec、shan-spec-qa、shan-grill | 只追加；`Status:` 可改 | 至所有問題 `answered` 或 `withdrawn` |
 | `qa-report.md` | 使用者、shan-plan | 每輪追加 | spec 定稿後凍結 |
 | `session-map.md` | shan-implement、shan-code-review、shan-plan（重跑時）、shan-to-spec | 主體覆寫；`## 修訂記錄` 只追加 | 全案 |
-| `findings.md` | 所有後續棒次、shan-plan、shan-to-spec | 只追加 | 全案 |
-| `issues/NN-<slug>.md` | 使用者、後續棒次、shan-plan | 一票一檔；`Status:` 可改；`## Comments` 只追加 | 至 `resolved` |
-| `review-S<X>.md` | 下一輪審查、shan-implement（開場與收尾檢查漏審） | 每輪追加 | 該棒收斂後凍結 |
+| `findings.md` | 所有後續棒次、shan-plan、shan-to-spec、shan-decision-advisor | 只追加 | 全案 |
+| `issues/NN-<slug>.md` | 使用者、後續棒次、shan-plan、shan-decision-advisor | 一票一檔；`Status:` 可改；`## Comments` 只追加 | 至 `resolved` |
+| `review-S<X>.md` | 下一輪審查、shan-implement（開場與收尾檢查漏審）、shan-decision-advisor | 每輪追加 | 該棒收斂後凍結 |
+| `auto-decisions.md` | 使用者（commit 閘門）、shan-decision-advisor、後續棒次 | 只追加 | 全案 |
 
 誰可以寫哪個檔，只看文末的「誰可以寫什麼」。
 
@@ -228,8 +229,9 @@ Spec 任務: 任務 1.3（S2）
 - `open`：發現了，還沒整理成可裁決的形式
 - `ready-for-human`：兩案併陳完成，等使用者拍板
 - `resolved`：使用者裁決並落地（spec 已改，或明確決定不改）。在 `## Comments` 記錄裁決
+- `decided-by-advisor`（只在 config J 節開啟決策委派時）：決策顧問判定可照做、已照推薦實作，等有權改 spec 的人同步文字後改 `resolved`；不擋後續棒次
 
-不論哪一套，skill 讀票時把「非 `resolved`」一律視為未結。
+不論哪一套，skill 讀票時把「非 `resolved`」一律視為未結；但 `decided-by-advisor` 只是 spec 文字待同步，不擋後續棒次。
 
 ## `review-S<X>.md`
 
@@ -272,6 +274,22 @@ Spec 任務: 任務 1.3（S2）
 
 這條存在的理由：漏審的那一棒自己不會知道（中途斷線、或自動審查失敗而沒人注意），只有下一棒的開場看得到全局。實跑曾漏掉一整棒，直到全案做完回頭盤點才發現。
 
+## `auto-decisions.md`
+
+只在 config J 節開啟「決策委派」時存在。`shan-implement` 每把一個決策點交給 `shan-decision-advisor`，就追加一則：
+
+```markdown
+## AD<N> — YYYY-MM-DD — S<X> — <一句話問題>
+
+- 類型：確認任務｜測試切入點｜實作決策｜審查 🟡｜spec 問題票
+- 兩案：A <…>；B <…>
+- 顧問判定：照做 A｜照做 B｜交回使用者 — <理由摘要，附依據>
+- 實際做法：<照做了什麼；交回使用者時寫使用者的裁決>
+- 需要事後同步的文件：<例：design.md 第 N 行；沒有寫「無」>
+```
+
+編號全案連續、不重排。使用者在 commit 閘門推翻時，追加一則「更正 AD<N>」，寫明改成什麼。
+
 ---
 
 ## 誰可以寫什麼
@@ -288,7 +306,8 @@ Spec 任務: 任務 1.3（S2）
 | shan-to-spec | `spec-draft/`、`req-questions.md`（只追加新疑義）、`issues/` | 其餘（讀 `handoff-in/`、`grill.md`、`findings.md`）；**不得改動 `requirements.md` 與 SD 的內容** |
 | shan-spec-qa | `qa-report.md`、`spec-draft/`（修訂 design / tasks；需求模式下修訂 requirements）、`issues/`、`findings.md`、`req-questions.md`（只追加新疑義） | `session-map.md`、`review-*`；完整模式下不得改 `requirements.md` 與 SD |
 | shan-plan | `session-map.md` | 其餘（讀 `qa-report.md`、`findings.md`、`issues/`） |
-| shan-implement | `findings.md`、`issues/`、`session-map.md`（本體與修訂記錄）、`review-S<X>.md` | `grill.md`、`spec-draft/` |
+| shan-implement | `findings.md`、`issues/`、`session-map.md`（本體與修訂記錄）、`review-S<X>.md`、`auto-decisions.md` | `grill.md`、`spec-draft/` |
+| shan-decision-advisor | **無**——只回報 | 全部 |
 | shan-code-review（fork 內） | **無**——只回報 | 全部 |
 | shan-code-review 的呼叫端 | `review-S<X>.md`、`findings.md`、`issues/`、`session-map.md`（本體與修訂記錄） | `grill.md`、`spec-draft/` |
 
