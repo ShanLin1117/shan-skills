@@ -181,7 +181,7 @@ config **H 節**的每一條在實作全程有效。**MUST NOT 重複造輪子**
 
 改成：**commit 完成之後**，用 Skill 工具呼叫 `shan-skills:shan-code-review`，參數 `<feature-slug> S<X> <本棒起點的 commit>`。它宣告了 `context: fork`，會在乾淨的 subagent 裡執行、自己平行 spawn 兩個面向審查 agent、完成後把報告回傳給你。
 
-**呼叫時一併把 Step 7 的驗證結果與實跑驗證的證據交給它**（指令、通過數、失敗數、被環境擋住的部分）。審查者明文不跑完整套件——那是分鐘級的，在它那邊重跑會把預算燒在等待上，報告就產不出來。
+**呼叫時一併把 Step 7 的驗證結果與實跑驗證的證據交給它**：接在第三個參數之後，照 `shan-code-review` 規定的格式寫，例如 `<slug> S<X> <起點 commit> 驗證：./mvnw verify 通過 531／失敗 0；實跑：不適用：本棒只改架構規則與測試`。審查者明文不跑完整套件——那是分鐘級的，在它那邊重跑會把預算燒在等待上，報告就產不出來。
 
 1. **時機**：一定在 commit **之後**。審查者比對的是 commit 後的 diff；config G 節若要求等使用者點頭才 commit，就等到 commit 真的做完。
 2. **MUST NOT 自己 spawn subagent、手寫審查 prompt** 來取代這個呼叫。實跑證明手寫的版本會漏掉平行兩個面向。

@@ -3,7 +3,7 @@ name: shan-code-review
 description: 審查一段異動的兩個面向 code review——規範面（是否符合專案慣例與設計品味）與需求面（是否忠實實作了 spec 或該次改動的意圖），兩個面向以平行 subagent 執行後並排回報。在 fork 出來的乾淨 context 執行，自己不改檔案、只回報。只在兩種情況使用：shan-implement 於 commit 後以 Skill 工具呼叫的自動輪，或使用者明確輸入 /shan-skills:shan-code-review。對話裡提到「審查」「review」「幫我看 diff」不算明確呼叫，不要自行選用。有 spec 就對照 spec，沒有就對照改動意圖。實作用 shan-implement，審 spec 文件本身用 shan-spec-qa。
 context: fork
 background: false
-argument-hint: "[feature-slug] [S{X}] [定點 ref]"
+argument-hint: "[feature-slug] [S{X}] [定點 ref] [驗證：…]"
 ---
 
 # Shan Code Review — 兩個面向審查
@@ -20,6 +20,14 @@ argument-hint: "[feature-slug] [S{X}] [定點 ref]"
 全程繁體中文（台灣用語）輸出。
 
 **呼叫參數**：`$ARGUMENTS`（依序為 feature-slug、棒次 S{X}、定點 ref；可省略，缺的自己推）。
+
+**第三個參數之後的文字，一律是呼叫端附帶的驗證結果**，以 `驗證：` 開頭，格式：
+
+```
+驗證：<完整驗證指令> 通過 <N>／失敗 <M>（<被環境擋住的部分，沒有就省略>）；實跑：<做了什麼與看到什麼 | 不適用：<理由> | 未跑：<原因>>
+```
+
+照原文帶進 Step 4 的兩個 prompt 與 Step 7 的「測試結果」，不要改寫。沒有這段文字就是「呼叫端未提供驗證結果」，照 Step 7 的規則判待確認。
 
 ---
 
