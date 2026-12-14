@@ -2,13 +2,13 @@
 
 > 一頁看懂：**最終目標是什麼、做到哪一步、下一步是什麼**。每完成一項就在這裡打勾。
 > 詳細的決定與理由在 [workflow-discussion.md](./workflow-discussion.md)（第 6 節決策紀錄、第 8 節實作藍圖、第 9 節交接）。
-> 最後更新：2026-12-14（階段 2 開工，計畫項目格式已定）
+> 最後更新：2026-12-14（階段 2 的 skill 修改完成，等 ai-nexus 實跑）
 
 ## 目前位置
 
-**▶ 階段 2 進行中**（`feat/workflow-v3-phase2`，從 `feat/workflow-v3-phase1` 分出；階段 1 PR 仍待合併）
+**▶ 階段 2 的 skill 修改完成，等 ai-nexus 實跑**（`feat/workflow-v3-phase2`，從 `feat/workflow-v3-phase1` 分出，未 push；階段 1 PR 仍待合併）
 
-下一步：依 2-5～2-8 實作各項 → ai-nexus 實跑。
+下一步：開 ai-nexus 實跑 session（M2-00c，從 `feat/m2-00b-arch-rules` 開 worktree；brief 在協調 session 的共用筆記 `phase2-run-brief.md`）→ 讀報告、修 skill。
 
 ## 最終目標
 
@@ -51,9 +51,9 @@
 - [x] design 三層（`docs/design-layers.md`、shan-to-spec、格式預設）
 - [x] spec-qa 檢查第 3 層內容（閘門 1b）
 - [x] config 樣板：A 節計畫檔、J 節決策委派、K 節風險分級；guard 樣板 `risk_high_paths`；shan-setup 會問
-- [x] `scripts/risk-check.sh` 與 14 個測試
+- [x] `scripts/risk-check.sh`（含 `--staged`）與測試
 - [x] shan-implement：依風險決定第 2 輪、勾選前偵測升級（`--staged`，升級與勾選同一個 commit）
-- [ ] ai-nexus 實跑
+- [ ] ai-nexus 實跑（M2-00c：IT 輪詢與等鎖輔助統一；加做既有 design 的三層量測，只讀）
 
 ### 階段 3：驗收先行
 
