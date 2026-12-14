@@ -3,9 +3,11 @@
 #
 # 用法：
 #   risk-check.sh [--guard <guard.yaml>] <base> [head，預設 HEAD]
+#   risk-check.sh [--guard <guard.yaml>] --staged <base>
 #
-# 比對 git diff --name-only <base>...<head>（三點：從 merge-base 算起，只看本項目的改動；
-# 不偵測改名，改名的新舊路徑都算），與 risk_high_paths 的每一條 glob 比對。
+# 比對 git diff --name-only <base>...<head>（三點：從 merge-base 算起，只看本項目的改動），
+# 與 risk_high_paths 的每一條 glob 比對。--staged 改比對 merge-base 到 index（已 commit 加上已 stage 的改動），
+# 讓 commit 前就能偵測，升級可以跟任務勾選放在同一個 commit。不偵測改名，改名的新舊路徑都算。
 # glob 的比對規則與 guard.yaml 的受保護路徑相同：* 與 ** 都跨越 /、不分大小寫——寧可多升不可少升。
 # 行尾註解（# 類別）當作類別名稱輸出。
 #
@@ -15,14 +17,22 @@
 
 set -u
 
-usage() { sed -n '4,5p' "$0" >&2; exit 2; }
+usage() { sed -n '4,6p' "$0" >&2; exit 2; }
 
 GUARD=""
-if [ "${1:-}" = "--guard" ]; then
-  [ $# -ge 2 ] || usage
-  GUARD=$2; shift 2
+STAGED=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --guard) [ $# -ge 2 ] || usage; GUARD=$2; shift 2 ;;
+    --staged) STAGED=1; shift ;;
+    *) break ;;
+  esac
+done
+if [ $STAGED = 1 ]; then
+  [ $# -eq 1 ] || usage
+else
+  [ $# -ge 1 ] && [ $# -le 2 ] || usage
 fi
-[ $# -ge 1 ] && [ $# -le 2 ] || usage
 BASE=$1
 HEAD=${2:-HEAD}
 
@@ -50,7 +60,12 @@ if [ -z "$RULES" ]; then
   exit 3
 fi
 
-CHANGED="$(git -c core.quotepath=false diff --name-only --no-renames "$BASE...$HEAD")" || { echo "risk-check：git diff 失敗" >&2; exit 2; }
+if [ $STAGED = 1 ]; then
+  MB="$(git merge-base "$BASE" HEAD)" || { echo "risk-check：找不到 $BASE 與 HEAD 的 merge-base" >&2; exit 2; }
+  CHANGED="$(git -c core.quotepath=false diff --cached --name-only --no-renames "$MB")" || { echo "risk-check：git diff 失敗" >&2; exit 2; }
+else
+  CHANGED="$(git -c core.quotepath=false diff --name-only --no-renames "$BASE...$HEAD")" || { echo "risk-check：git diff 失敗" >&2; exit 2; }
+fi
 
 shopt -s nocasematch
 hit=0

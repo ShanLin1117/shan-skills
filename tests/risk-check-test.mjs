@@ -123,6 +123,32 @@ expect("中文檔名原樣輸出", r.status === 1 && r.stdout.includes("src/main
 r = sh(base, base);
 expect("head 指定為 base → 沒有差異 → 0", r.status === 0, show(r));
 
+// 9b. --staged：已 commit 加上已 stage 的改動都算；未 stage 的不算；merge-base 之後 main 的改動不算
+git("switch", "-q", "-c", "item6", base);
+write("README.md", "readme 6\n");
+commit("item6 safe");
+r = sh("--staged", "main");
+expect("--staged：只有安全改動 → 0", r.status === 0 && r.stdout === "", show(r));
+write("src/main/resources/db/migration/V9__unstaged.sql", "select 9;\n");
+r = sh("--staged", "main");
+expect("--staged：未 stage 的 migration 不算 → 0", r.status === 0, show(r));
+git("add", "src/main/resources/db/migration/V9__unstaged.sql");
+r = sh("--staged", "main");
+expect(
+  "--staged：已 stage 的 migration → 1",
+  r.status === 1 && lines(r).includes("src/main/resources/db/migration/V9__unstaged.sql\tsrc/main/resources/db/migration/**\tmigration"),
+  show(r),
+);
+expect("--staged：main 分岔後的 V3 不算", !r.stdout.includes("V3__main_only"), show(r));
+git("reset", "-q", "--hard");
+git("clean", "-qfd", "src");
+write("src/main/java/app/Security/Later.java", "class Later {}\n");
+commit("item6 security");
+r = sh("--staged", "main");
+expect("--staged：已 commit 的高風險改動也算 → 1", r.status === 1 && r.stdout.includes("Later.java"), show(r));
+r = sh("--staged", "main", "HEAD");
+expect("--staged 多給 head → 2", r.status === 2, show(r));
+
 // 10. --guard 指定別的檔
 const other = path.join(SB, "other-guard.yaml");
 writeFileSync(other, 'risk_high_paths:\n  - "README.md"   # 文件\n');
