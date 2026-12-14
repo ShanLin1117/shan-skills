@@ -96,11 +96,26 @@ git("commit", "-q", "-m", "change 6");
 r = sh("check", stamp("s6"));
 expect("check 相符並列出未追蹤檔", r.status === 0 && r.stdout.includes("notes.md"), show(r));
 
+// 8. 重跑驗證時保留舊印記（檔名帶舊 tree 前 8 碼），舊的仍可比對
+const s1Old = readFileSync(stamp("s1"), "utf8").match(/"tree": "([0-9a-f]{8})/)[1];
+appendFileSync(path.join(SB, "a.txt"), "change 8\n");
+git("add", "a.txt");
+r = sh("run", stamp("s1"), "--", "bash", "-c", "exit 0");
+const archived = path.join(SB, ".scratch", `s1.${s1Old}.json`);
+expect("重跑時舊印記改名保留", r.status === 0 && existsSync(archived) && existsSync(archived.replace(/\.json$/, ".log")), show(r));
+expect("新印記取代原檔名", !readFileSync(stamp("s1"), "utf8").includes(`"tree": "${s1Old}`));
+git("commit", "-q", "-m", "change 8");
+r = sh("check", stamp("s1"));
+expect("新印記與新 commit 相符", r.status === 0, show(r));
+const change1 = git("log", "--format=%H", "--grep=^change 1$").stdout.trim();
+r = sh("check", archived, change1);
+expect("保留的舊印記仍能比對當時的 commit", r.status === 0, show(r));
+
 // 7. 用法錯誤與找不到印記
 r = sh("run", stamp("s7"), "bash", "-c", "exit 0");
 expect("run 少了 -- 時為用法錯誤（2）", r.status === 2, show(r));
 r = sh("check", stamp("missing"));
-expect("找不到印記時 check 不符", r.status === 1, show(r));
+expect("找不到印記時 check 不符並列出現有印記", r.status === 1 && r.stdout.includes("s1.json"), show(r));
 r = sh();
 expect("沒有子指令時為用法錯誤（2）", r.status === 2, show(r));
 

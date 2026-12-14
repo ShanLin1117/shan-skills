@@ -8,11 +8,13 @@
 # run：要 commit 的檔案先 git add，再執行。印記記下當下 index 的 tree（= 即將 commit 的內容）、
 #      未追蹤且未被忽略的檔案清單、指令、起訖時間與結束代碼；指令輸出存在同名 .log。
 #      驗證期間 index 變動或追蹤中的檔案被改，印記作廢。
+#      同名印記已存在時，先把舊印記與 log 改名為 <名稱>.<舊 tree 前 8 碼>.json／.log 保留，
+#      讓前一輪審查依據的證據不會被覆寫。
 #      結束代碼：驗證指令本身的結束代碼；印記作廢為 90；用法或前置條件錯誤為 2。
 # check：commit 的 tree 與印記相同、驗證結束代碼為 0、印記未作廢，才算相符（結束代碼 0）。
 #      --allow 可重複，列出驗證後才改、不影響建置的路徑（例如任務文件的勾選）；
 #      差異只落在這些路徑時仍算相符，並列出差異。glob 的 ** 跨目錄，* 不跨 /。
-#      不符為 1；用法錯誤為 2。
+#      不符為 1（找不到印記時列出同目錄現有的印記檔）；用法錯誤為 2。
 
 set -u
 
@@ -63,6 +65,16 @@ cmd_run() {
   untracked=$(git ls-files --others --exclude-standard)
   log="${stamp%.json}.log"
   mkdir -p "$(dirname "$stamp")"
+
+  if [ -f "$stamp" ]; then
+    local old_tree suffix
+    old_tree=$(json_get "$stamp" tree)
+    suffix=${old_tree:0:8}
+    [ -n "$suffix" ] || suffix=$(date '+%Y%m%d%H%M%S')
+    mv -f "$stamp" "${stamp%.json}.$suffix.json"
+    [ -f "$log" ] && mv -f "$log" "${log%.log}.$suffix.log"
+    echo "verify-stamp：舊印記保留為 ${stamp%.json}.$suffix.json" >&2
+  fi
 
   start=$(now)
   "$@" 2>&1 | tee "$log"
@@ -118,7 +130,13 @@ cmd_check() {
     esac
   done
 
-  [ -f "$stamp" ] || { echo "不符：找不到印記 $stamp"; exit 1; }
+  if [ ! -f "$stamp" ]; then
+    echo "不符：找不到印記 $stamp"
+    local existing
+    existing=$(ls -1 "$(dirname "$stamp")"/*.json 2>/dev/null | head -20)
+    [ -n "$existing" ] && { echo "同目錄現有的印記檔："; echo "$existing" | sed 's/^/  /'; }
+    exit 1
+  fi
   local tree valid code ctree status=0
   tree=$(json_get "$stamp" tree)
   valid=$(json_get "$stamp" valid)
