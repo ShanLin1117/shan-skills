@@ -123,6 +123,7 @@ M1 的 13 則 🔴 大多落在幾類：log 外洩（P7，4 則）、預期內�
 | 2-1 | 分幾級 | 三級 |
 | 2-2 | 誰定 | 觸發條件寫在 config、協調者提案、人點頭；途中只升不降 |
 | 2-3 | 高風險項目閘門 | 先讀觸發高風險的局部 diff；跨模型審查等驗收先行跑過一個里程碑再評估（避免兩個機制同時上，分不清哪個有效） |
+| 2-4 | 計畫項目格式（2026-12-14） | 階段 2 只定風險等級：寫在**計畫項目**上（有沒有 spec 都適用；config A 節指明計畫檔），spec 不重複寫。驗收條件清單的位置留到階段 3 設計驗收棒時再定。ai-nexus plan.md 的實際搬遷仍留到全部階段完成後 |
 
 ## 4c. 主題 D：決策顧問擴大為「技術顧問」（已定案，2026-12-12）
 
@@ -375,6 +376,7 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 | 2026-12-12 | 自動模式節奏與可操作成果 | 採第 4g 節：前置批次、閘門依風險擋或不擋、`demo.md`、薄垂直切片優先 | 驗收閘門與自動模式的衝突；使用者兩次想自己操作 |
 | 2026-12-12 | 審查強化（Antigravity 建議） | 採第 4h 節：修三個審查缺陷、高風險加第三軸與 Spring Boot 審查包、golden diffs 評測、Gate 補累積 🟡 | 三個缺陷查證成立；M1 的 🔴 集中在第三軸的範圍；目前沒有測審查強度 |
 | 2026-12-12 | 實跑標的與排程 | 每階段的 ai-nexus 實跑用 M2 第 0 步項目；整體順序為工作流階段 1～5 → 瘦身 plan.md → M2 開發 | 使用者要先把流程做完再開發；第 0 步本來就排在功能開發之前 |
+| 2026-12-14 | 計畫項目格式 | 採 2-4：階段 2 只定風險等級，寫在計畫項目上；驗收條件清單位置留到階段 3 | 三級分級適用所有項目，不少低風險項目不開 spec；驗收清單的形狀要等驗收棒設計才清楚 |
 
 ## 7. 新流程全貌（定案版）
 
@@ -466,7 +468,8 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 
 | 項目 | 檔案 | 來源 |
 |---|---|---|
-| design 三層、tasks 回指驗收測試、項目風險等級欄位 | `skills/shan-to-spec/SKILL.md`、`skills/shan-setup/spec-format-default.md` | E-1、2-1 |
+| design 三層、tasks 回指驗收測試 | `skills/shan-to-spec/SKILL.md`、`skills/shan-setup/spec-format-default.md` | E-1 |
+| 計畫項目的風險等級欄位（寫在計畫項目上，spec 不重複；見 2-4） | `skills/shan-setup/config-template.md`（A 節計畫檔）、讀計畫的 skill | 2-1、2-4 |
 | spec-qa 檢查三層（第 3 層內容視為缺陷） | `skills/shan-spec-qa/SKILL.md` | E-1 |
 | config 樣板：風險觸發條件節、J 節（技術顧問）預設關 | `skills/shan-setup/config-template.md` | 2-2、4-1 |
 
