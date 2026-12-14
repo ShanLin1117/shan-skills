@@ -556,6 +556,13 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 - 未追蹤的 `docs/discussions/DG-JWT-回覆*.md` 是使用者自己的檔，不要動、不要納入 commit。
 - config D 節仍缺「實跑驗證」欄，下一棒 `shan-implement` 會附上建議的一行請使用者貼上。
 
+**2026-12-14 補充（階段 3 完成後）**
+
+- shan-skills `feat/workflow-v3-phase3`（從 `master` 分出，階段 1、2 已合併）：階段 3 實作與依 M2-00d 實跑報告的修正，**push 前先問使用者**。進度與待辦以 `roadmap.md` 為準。
+- 本機另有未合併的 `feat/implement-model-invocation`（`209c0a9`，屬階段 5 範圍：讓 sub session 能自行呼叫 `shan-implement`）。**不要合併、不要刪除**，留給階段 5 決定。
+- ai-nexus `claude/m2-00d-fullwidth-id-0ae6c9`（9 個 commit，遠端 `d3b7cc9`），worktree `D:\nec\00_dev-projects\nec-ai\ai-nexus\.claude\worktrees\m2-00d-fullwidth-id-0ae6c9`；使用者已 push 並開好 → `main` 的 MR。驗收報告 `.scratch/m2-00d/phase3-validation.md`、鎖定探針 `.scratch/m2-00d/lock-probe.md`（在該 worktree）。
+- 實跑時 session 都在 worktree 裡：hook 原本以 `CLAUDE_PROJECT_DIR`（主 checkout）為專案根，worktree 的驗收鎖與預設分支檢查都失效，已修（`scripts/lib.sh`）。之後的實跑照常開 worktree 即可。
+
 **2026-12-14 補充（階段 2 完成後）**
 
 - shan-skills `feat/workflow-v3-phase2`（從 `feat/workflow-v3-phase1` 分出）：階段 2 實作與依 M2-00c 實跑報告的修正，**未 push**。進度與待辦以 `roadmap.md` 為準。
@@ -597,6 +604,6 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 ### 9.5 其他待處理
 
 - golden diffs 補較難的案例（現有案例基準就 8/8，量不出改善）
-- ai-nexus F1：`long` 型別的網址參數由 Spring 轉型，同樣接受全形數字，新規則抓不到（`.scratch/m2-00a/findings.md`），要不要另開項目由使用者決定
+- ai-nexus F1：`long` 型別網址參數的全形數字已由 M2-00d 處理（階段 3 實跑）；M2-00a 規則抓不到方法參考那一半，要不要另開項目由使用者決定
 - Antigravity 版：審查清單與階段 1 的修改，待主版本在 ai-nexus 實跑過再移植
 - `docs/coordinate-spec.md` 已過時，階段 5 依第 4d、4g 節改寫

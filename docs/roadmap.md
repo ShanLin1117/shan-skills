@@ -2,17 +2,19 @@
 
 > 一頁看懂：**最終目標是什麼、做到哪一步、下一步是什麼**。每完成一項就在這裡打勾。
 > 詳細的決定與理由在 [workflow-discussion.md](./workflow-discussion.md)（第 6 節決策紀錄、第 8 節實作藍圖、第 9 節交接）。
-> 最後更新：2026-12-14（階段 1、2 已合併，階段 3 開工）
+> 最後更新：2026-12-14（階段 3 完成，待 push 與合併）
 
 ## 目前位置
 
-**▶ 階段 3 進行中**（shan-skills `feat/workflow-v3-phase3`，從 `master` 分出；階段 1、2 已合併：PR #12、#13）
+**▶ 階段 3 完成，待 push 與合併**（shan-skills `feat/workflow-v3-phase3`，從 `master` 分出；階段 1、2 已合併：PR #12、#13）
 
 開工決定（2026-12-14，使用者）：驗收條件清單放 spec 目錄的 `acceptance.md`（與 `demo.md` 同目錄），tasks 以 `_Acceptance:` 回指清單編號；驗收棒做成新 skill `shan-acceptance`；ai-nexus 實跑標的是把 F1（`long` 型別網址參數接受全形數字）開成第 0 步項目並開小 spec。
 
-下一步：ai-nexus 實跑——F1 開成第 0 步項目（M2-00d）、開小 spec，走 S0 驗收棒與 S1 實作，依報告修 skill。
+實跑結果（M2-00d）：spec → S0 → S1 → S2 走完，驗收 A1～A10 共 114 案例全綠，每棒兩輪審查 🔴 全數收斂；鎖定探針第 1 次被寫入，修 hook 後第 2 次擋下。依報告的裁決（2026-12-14，使用者）：實作中更正 spec 由項目最後一棒收尾同步；驗收測試可借用產生輸入的共用元件，列清單、不鎖。
 
-ai-nexus 端待使用者處理：push `m2-00c` 分支並開 MR（target 先選 `feat/m2-00b-arch-rules`，00b 合併後改 `main`）；config J 節補一行「改變完成標準的涵蓋對象或驗證判準一律交回」；`risk_high_paths` 的 `iam/**` 偏寬，依「寧寬勿漏」先不改，累積異議再調。
+下一步：使用者同意後 push `feat/workflow-v3-phase3` 並開 PR、合併；之後階段 3b、4、5 的順序由使用者決定。
+
+ai-nexus 端待使用者處理：M2-00d 的 MR（`claude/m2-00d-fullwidth-id-0ae6c9` → `main`，遠端 `d3b7cc9`）待合併；config J 節補一行「改變完成標準的涵蓋對象或驗證判準一律交回」；`risk_high_paths` 的 `iam/**` 偏寬，依「寧寬勿漏」先不改，累積異議再調（M2-00d 的 S1 也因 `iam/**` 升為高風險）。
 
 ## 最終目標
 
@@ -68,8 +70,8 @@ ai-nexus 端待使用者處理：push `m2-00c` 分支並開 MR（target 先選 `
 - [x] 實作期間以 guard 鎖住驗收測試（`acceptance_manifests`，只放行刪停用標記行，19 個測試），驗收有錯走驗收票、由使用者解鎖
 - [x] 需求面審查改為核對驗收測試與 spec（S0 審出題品質；實作棒只准刪自己任務的標記、找只為讓驗收變綠的特判）
 - [x] 完成標準以指令或 grep 證明時，計畫項目要寫出指令與預期結果（M2-00c 報告改善點 5；有 spec 寫在清單「指令」列，沒寫就在確認任務時由使用者確認後補）
-- [ ] ai-nexus 實跑（標的：F1 開成第 0 步項目並開小 spec）——S0 已鎖定（`a03cffd`），S1 進行中
-- [ ] 依實跑報告修 skill（已修：session 在 worktree 裡時，hook 仍以主 checkout 為專案根，驗收鎖與預設分支檢查都失效；改以被寫入檔案或 cwd 所在的同 repo worktree 為根）
+- [x] ai-nexus 實跑（M2-00d：S0 鎖定於 `a03cffd`，S1 `bc4ac97`、S2 `70babf9`；驗收 114 案例全綠；S0 未讀正式程式碼；紅燈檢查抓到 2 件 requirements 與現況不一致；S1、S2 只刪自己的標記；報告 `.scratch/m2-00d/phase3-validation.md`）
+- [x] 依實跑報告修 skill（worktree 裡 hook 改以同 repo 的 worktree 為專案根，6 個測試；第 2 輪定點在沒有修正 commit 時改用本棒起點；手動輪由該視窗做完呼叫端待辦；項目最後一棒依票上修訂文字同步 spec；驗收可借用產生輸入的共用元件；紅燈檢查發現 requirements 不一致時的同步路徑與收尾回報；顧問裁決的 🟡 與修正 commit 一次核可；回報語言；`--allow` 多個路徑的錯誤提示）
 
 ### 階段 3b：審查第三軸（可與 2、3 並行）
 
@@ -112,9 +114,10 @@ ai-nexus 端待使用者處理：push `m2-00c` 分支並開 MR（target 先選 `
 ## 其他待處理（不擋主線）
 
 - [ ] golden diffs 補較難的案例（現有案例基準就 8/8，量不出改善）
-- [ ] ai-nexus F1：M2-00a 的規則抓不到方法參考（`.map(Long::parseLong)`）與 `long` 型別網址參數的全形數字，要不要另開項目由使用者決定
+- [ ] ai-nexus F1：`long` 型別網址參數的全形數字已由 M2-00d 處理；M2-00a 的規則抓不到方法參考（`.map(Long::parseLong)`）那一半，要不要另開項目由使用者決定
 - [ ] ai-nexus F2：時區規則未涵蓋 `ZoneOffset.ofHours`、`Calendar.getInstance()` 等，要不要擴充由使用者決定
-- [x] ai-nexus M2-00c：IT 輪詢與等鎖輔助統一（C1）——已在階段 2 實跑完成，待 push 與 MR
+- [x] ai-nexus M2-00c：IT 輪詢與等鎖輔助統一（C1）——已在階段 2 實跑完成，已合併進 `main`
+- [ ] ai-nexus 本機紅綠迴圈成本：`./mvnw -o test -Dtest=<類別>` 每次約 3 分 20 秒、類別本身不到 1 秒（M2-00d 報告改善點 11，專案端）；config E 節記下「單元測試合併幾刀再跑」或改善啟動開銷
 - [ ] 印記延伸：比對專案腳本的遠端快照 tree（M2-00b 報告第 7 節第 5 點，先觀察）
 - [ ] Antigravity 版移植（主版本在 ai-nexus 實跑過後）
 - [ ] 驗證印記擋「一個測試都沒跑到」：`verify-stamp.sh run` 目前不檢查 `Tests run: 0`，`-Dtest` 寫錯時印記照蓋，只能靠模型讀 log 發現（借鏡：DevFest 2026 筆記，2026-12-14）
