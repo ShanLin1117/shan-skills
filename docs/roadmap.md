@@ -2,19 +2,21 @@
 
 > 一頁看懂：**最終目標是什麼、做到哪一步、下一步是什麼**。每完成一項就在這裡打勾。
 > 詳細的決定與理由在 [workflow-discussion.md](./workflow-discussion.md)（第 6 節決策紀錄、第 8 節實作藍圖、第 9 節交接）。
-> 最後更新：2026-12-14（階段 3 已合併，階段 4 開工）
+> 最後更新：2026-12-14（階段 4 完成，待 push 與合併）
 
 ## 目前位置
 
-**▶ 階段 4 進行中**（shan-skills `feat/workflow-v3-phase4`，從 `master` 分出；階段 1、2、3 已合併：PR #12、#13、#14）
+**▶ 階段 4 完成，待 push 與合併**（shan-skills `feat/workflow-v3-phase4`，從 `master` 分出；階段 1、2、3 已合併：PR #12、#13、#14）
 
 階段 3 回顧：M2-00d 實跑走完 spec → S0 → S1 → S2，驗收 114 案例全綠；鎖定探針揭露 worktree 裡 hook 專案根的錯誤，已修。依報告的裁決：實作中更正 spec 由項目最後一棒收尾同步；驗收測試可借用產生輸入的共用元件，列清單、不鎖。
 
 開工決定（2026-12-14，使用者）：分兩段呼叫去錨定、顧問固定 `fable`、決策依影響分「列出／只記錄」、盲測做成腳本；實跑標的 F2。
 
-下一步：ai-nexus 實跑——F2 時區規則擴充開成第 0 步項目，走決策委派並在收尾做一次盲測，依報告修 skill。
+實跑結果（M2-00e）：5 則決策都分兩段、SendMessage 續傳同一顧問成功；1 則顧問與實作者傾向不同（AD3），但它屬於擴大涵蓋、應交回；盲測只答得出 1 題（問卷缺情境）。依報告的裁決（2026-12-14，使用者）：範圍或完成標準沒列出的新對象、新檢查方式一律交回。
 
-ai-nexus 端待使用者處理：M2-00d 的 MR（`claude/m2-00d-fullwidth-id-0ae6c9` → `main`，遠端 `d3b7cc9`）待合併；config J 節補一行「改變完成標準的涵蓋對象或驗證判準一律交回」；`risk_high_paths` 的 `iam/**` 偏寬，依「寧寬勿漏」先不改，累積異議再調（M2-00d 的 S1 也因 `iam/**` 升為高風險）。
+下一步：使用者同意後 push `feat/workflow-v3-phase4` 並開 PR、合併；之後階段 3b 與 5 的順序由使用者決定。
+
+ai-nexus 端待使用者處理：M2-00e 的 MR（`claude/m2-00e-timezone-rule-f2c268` → `main`，遠端 `58b5922`）待合併；`risk_high_paths` 的 `iam/**` 偏寬，依「寧寬勿漏」先不改，累積異議再調（M2-00d 的 S1 也因 `iam/**` 升為高風險）。
 
 ## 最終目標
 
@@ -88,8 +90,8 @@ ai-nexus 端待使用者處理：M2-00d 的 MR（`claude/m2-00d-fullwidth-id-0ae
 
 - [x] 去錨定（分兩段呼叫，SendMessage 續傳方案）、固定 `fable`、「列出／只記錄」分級、四類交回、委派範圍可擴大到協調層（決定 4-4～4-6）
 - [x] 盲測校準做法：`scripts/advisor-blind-test.mjs`（抽題、隱藏答案、計分，16 個測試；ai-nexus 既有 93 則可抽），做法寫進 WORKFLOW.md（決定 4-7）
-- [ ] ai-nexus 實跑（標的：F2 時區規則擴充，開成第 0 步項目；收尾做一次 5 題盲測）
-- [ ] 依實跑報告修 skill
+- [x] ai-nexus 實跑（M2-00e：計畫 `26603b2`、J 節改版 `786d8ce`、S1 `0fe4b4d`、審查修正 `58b5922`；5 則決策兩段呼叫皆成功，第 1 批 4 題約 6.7 分鐘；列出 2、只記錄 3；盲測 5 題只答 1 題；報告 `.scratch/m2-00e/phase4-validation.md`）
+- [x] 依實跑報告修 skill（實作者筆記放專案外、🟡 的審查者推薦移到第二段、擴大涵蓋的交回判準、顧問回報寫模型 ID、等待時可做唯讀準備、Agent description 不分段；指令類完成標準在完整驗證前先跑、啟動中的驗證不中止；盲測問卷附出處與情境、去評語、去重複檔、`問題` 欄。未採用：config 更新稿改由 agent 代貼——屬實跑 brief 的安排，不是 skill 規則）
 
 ### 階段 5：協調者
 
@@ -118,7 +120,8 @@ ai-nexus 端待使用者處理：M2-00d 的 MR（`claude/m2-00d-fullwidth-id-0ae
 
 - [ ] golden diffs 補較難的案例（現有案例基準就 8/8，量不出改善）
 - [ ] ai-nexus F1：`long` 型別網址參數的全形數字已由 M2-00d 處理；M2-00a 的規則抓不到方法參考（`.map(Long::parseLong)`）那一半，要不要另開項目由使用者決定
-- [ ] ai-nexus F2：時區規則未涵蓋 `ZoneOffset.ofHours`、`Calendar.getInstance()` 等，要不要擴充由使用者決定
+- [x] ai-nexus F2：時區規則補齊寫死偏移、其他 `now()` 與舊日期型別（M2-00e，階段 4 實跑）
+- [ ] ai-nexus M2-00e 後續：`Object.toString()`、`String.valueOf(date)` 規則抓不到（`.scratch/m2-00e/findings.md` F3），要不要補進範圍由使用者決定；`@Scheduled` 的 `zone` 不在範圍（F2）
 - [x] ai-nexus M2-00c：IT 輪詢與等鎖輔助統一（C1）——已在階段 2 實跑完成，已合併進 `main`
 - [ ] ai-nexus 本機紅綠迴圈成本：`./mvnw -o test -Dtest=<類別>` 每次約 3 分 20 秒、類別本身不到 1 秒（M2-00d 報告改善點 11，專案端）；config E 節記下「單元測試合併幾刀再跑」或改善啟動開銷
 - [ ] 印記延伸：比對專案腳本的遠端快照 tree（M2-00b 報告第 7 節第 5 點，先觀察）

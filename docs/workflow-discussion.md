@@ -561,6 +561,13 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 - 未追蹤的 `docs/discussions/DG-JWT-回覆*.md` 是使用者自己的檔，不要動、不要納入 commit。
 - config D 節仍缺「實跑驗證」欄，下一棒 `shan-implement` 會附上建議的一行請使用者貼上。
 
+**2026-12-14 補充（階段 4 完成後）**
+
+- shan-skills `feat/workflow-v3-phase4`（從 `master` 分出，階段 3 已合併為 PR #14）：技術顧問升級與依 M2-00e 實跑報告的修正，**push 前先問使用者**。commit 訊息依新規則寫成通用描述（shan-skills 是 public，不提專案名與項目編號；路線圖與本檔照舊可提）。
+- ai-nexus `claude/m2-00e-timezone-rule-f2c268`（4 個 commit，遠端 `58b5922`），使用者已 push 並開 MR。worktree 在 `.claude/worktrees/sleepy-mendel-c83696`；驗收報告 `.scratch/m2-00e/phase4-validation.md`、盲測問卷 `.scratch/m2-00e/blind-phase4.md`。
+- 顧問固定 `model: fable`，但實跑時回報看不到實際模型；已要求顧問回報第一行寫模型 ID，下次實跑核對。
+- 本機未合併的 `feat/implement-model-invocation`（`209c0a9`）照舊保留給階段 5。
+
 **2026-12-14 補充（階段 3 完成後）**
 
 - shan-skills `feat/workflow-v3-phase3`（從 `master` 分出，階段 1、2 已合併）：階段 3 實作與依 M2-00d 實跑報告的修正，**push 前先問使用者**。進度與待辦以 `roadmap.md` 為準。
