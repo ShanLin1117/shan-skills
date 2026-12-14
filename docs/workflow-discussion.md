@@ -175,6 +175,10 @@ M1 的 13 則 🔴 大多落在幾類：log 外洩（P7，4 則）、預期內�
 | 4-1 | 委派範圍 | 四類永遠回人，其餘判斷類（含協調者層）都交給顧問 |
 | 4-2 | 顧問的獨立性 | 去錨定（先獨立判斷再看兩案）＋固定最強模型 |
 | 4-3 | 交回事項與校準 | 阻擋性事項立即推播、其餘批次到項目閘門；每里程碑盲測約 5 則 |
+| 4-4 | 去錨定的做法（2026-12-14，使用者） | 分兩段呼叫：第一段只給問題、相關檔案與限制，顧問先寫獨立判斷；呼叫端再以 SendMessage 續傳兩案與傾向，顧問比對後給最終判定。「獨立判斷與實作者傾向不同」的次數記進 `auto-decisions.md` |
+| 4-5 | 顧問模型（2026-12-14，使用者） | agent 定義固定 `model: fable`，不跟呼叫端 session 走 |
+| 4-6 | 「列出／只記錄」分級（2026-12-14，使用者） | 依影響分級：改變對外行為、動到跨模組結構或共用元件、顧問與實作者傾向不同、顧問自評依據薄弱 → 列出（commit 閘門逐則列）；其餘只記錄，閘門只報則數 |
+| 4-7 | 盲測校準的做法（2026-12-14，使用者） | shan-skills 提供腳本：從 `auto-decisions.md` 抽題產生不含答案的問卷，使用者作答後產生一致率；做法寫進 WORKFLOW.md，專案的里程碑 Gate 引用 |
 
 ## 4d. 主題 A＋F：協調者自動化與換手（已定案，2026-12-12）
 
@@ -388,6 +392,7 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 | 2026-12-12 | 實跑標的與排程 | 每階段的 ai-nexus 實跑用 M2 第 0 步項目；整體順序為工作流階段 1～5 → 瘦身 plan.md → M2 開發 | 使用者要先把流程做完再開發；第 0 步本來就排在功能開發之前 |
 | 2026-12-14 | 計畫項目格式 | 採 2-4：階段 2 只定風險等級，寫在計畫項目上；驗收條件清單位置留到階段 3 | 三級分級適用所有項目，不少低風險項目不開 spec；驗收清單的形狀要等驗收棒設計才清楚 |
 | 2026-12-14 | 驗收先行的實作細節 | 採 1-4～1-9：清單放 spec 目錄 `acceptance.md`、新 skill `shan-acceptance`、停用標記＋只准刪標記、清單一行狀態控制鎖定、驗收棒編為 S0 並審查、實跑標的為 F1 | 中間棒次的驗證要能過、鎖定要只有人解得開、出題本身也要乾淨 context 把關 |
+| 2026-12-14 | 技術顧問的實作細節 | 採 4-4～4-7：分兩段呼叫去錨定、固定 `fable`、依影響分「列出／只記錄」、盲測做成腳本 | 一次給齊兩案與傾向會錨定；決策數變多後使用者讀不完，要把注意力留給有影響的 |
 
 ## 7. 新流程全貌（定案版）
 
@@ -512,8 +517,8 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 
 | 項目 | 檔案 | 來源 |
 |---|---|---|
-| 去錨定、固定最強模型、「列出／只記錄」分級、四類交回 | `agents/shan-decision-advisor.md` | 4-1、4-2 |
-| 盲測校準的做法 | Gate 說明（專案 plan.md 0.6 節）；之後再決定是否提升到 skill | 4-3 |
+| 去錨定（兩段呼叫）、固定 `fable`、「列出／只記錄」分級、四類交回、委派範圍擴大到協調者層 | `agents/shan-decision-advisor.md`、`skills/shan-implement/SKILL.md`（決策委派）、`skills/shan-setup/config-template.md`（J 節）、`docs/scratch-contract.md`（`auto-decisions.md`） | 4-1、4-2、4-4～4-6 |
+| 盲測校準的做法 | `scripts/advisor-blind-test.mjs` 與測試、WORKFLOW.md；專案的里程碑 Gate 引用 | 4-3、4-7 |
 
 ### 階段 5：協調者
 
@@ -555,6 +560,13 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 - 兩條的 MR 資訊在實跑 session（`local_e40d4806-a1f7-4267-888d-d120cd13b6c1`）的回覆裡；`deny_push` 會擋 agent，push 要使用者在自己的終端機執行。
 - 未追蹤的 `docs/discussions/DG-JWT-回覆*.md` 是使用者自己的檔，不要動、不要納入 commit。
 - config D 節仍缺「實跑驗證」欄，下一棒 `shan-implement` 會附上建議的一行請使用者貼上。
+
+**2026-12-14 補充（階段 4 完成後）**
+
+- shan-skills `feat/workflow-v3-phase4`（從 `master` 分出，階段 3 已合併為 PR #14）：技術顧問升級與依 M2-00e 實跑報告的修正，**push 前先問使用者**。commit 訊息依新規則寫成通用描述（shan-skills 是 public，不提專案名與項目編號；路線圖與本檔照舊可提）。
+- ai-nexus `claude/m2-00e-timezone-rule-f2c268`（4 個 commit，遠端 `58b5922`），使用者已 push 並開 MR。worktree 在 `.claude/worktrees/sleepy-mendel-c83696`；驗收報告 `.scratch/m2-00e/phase4-validation.md`、盲測問卷 `.scratch/m2-00e/blind-phase4.md`。
+- 顧問固定 `model: fable`，但實跑時回報看不到實際模型；已要求顧問回報第一行寫模型 ID，下次實跑核對。
+- 本機未合併的 `feat/implement-model-invocation`（`209c0a9`）照舊保留給階段 5。
 
 **2026-12-14 補充（階段 3 完成後）**
 
