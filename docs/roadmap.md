@@ -2,13 +2,13 @@
 
 > 一頁看懂：**最終目標是什麼、做到哪一步、下一步是什麼**。每完成一項就在這裡打勾。
 > 詳細的決定與理由在 [workflow-discussion.md](./workflow-discussion.md)（第 6 節決策紀錄、第 8 節實作藍圖、第 9 節交接）。
-> 最後更新：2026-12-14（階段 1 實跑完成）
+> 最後更新：2026-12-14（階段 1 完成，待合併 PR）
 
 ## 目前位置
 
-**▶ 階段 1：依實跑報告修 skill**（實跑已完成：M2-00b，印記包住遠端驗證兩次皆相符；報告在 ai-nexus worktree `m2-00b-0009d4` 的 `.scratch/m2-00b/phase1-validation.md`）
+**▶ 階段 1 完成，等合併 shan-skills PR**（`feat/workflow-v3-phase1`）
 
-下一步：修報告第 7 節的改善點 → 使用者跑第 2 輪定點演練 → 合併 shan-skills PR → 換新的協調 session → 進階段 2。
+下一步：合併 PR → 換新的協調 session → 進階段 2（先決定計畫項目格式要不要在階段 2 定案）。
 
 ## 最終目標
 
@@ -32,16 +32,16 @@
 - [x] golden diffs 審查命中率評測
 - [x] ai-nexus 實跑（M2-00a，已合併）
 - [x] 依實跑報告修 5 個改善點
-- [ ] 第 2 輪定點演練：M2-00b 有修正 commit，待使用者在 worktree 執行 `/shan-skills:shan-code-review m2-00b S1 cea2071`
+- [x] 第 2 輪定點演練（M2-00b：定點 `cea2071`，範圍 `cea2071...d5ba967` 非空）
 
-### 階段 1：驗證印記 ◀ 進行中
+### 階段 1：驗證印記 ✅（待合併）
 
 - [x] `scripts/verify-stamp.sh`（run／check）與 21 個測試
 - [x] shan-implement：驗證經印記、commit 後比對、勾選須有印記與實跑證據
 - [x] shan-code-review：fork 自行比對印記
 - [x] 草稿區契約登記印記檔
 - [x] ai-nexus 實跑（M2-00b：印記包住 `verify-remote.ps1` 兩次皆通過、commit 後比對相符、fork 自行比對；備援 `verify-queue.ps1` 未觸發）
-- [ ] 依實跑報告修 skill
+- [x] 依實跑報告修 skill（舊印記保留、完整 log、勾選條文、交接附路徑與印記、審查以相符印記代替驗證結果、草稿區每個 checkout 一份）
 - [ ] 合併 shan-skills PR（`feat/workflow-v3-phase1`）
 
 ### 階段 2：spec 層與風險分級
@@ -88,5 +88,8 @@
 ## 其他待處理（不擋主線）
 
 - [ ] golden diffs 補較難的案例（現有案例基準就 8/8，量不出改善）
-- [ ] ai-nexus F1：`long` 型別的網址參數同樣接受全形數字，要不要另開項目由使用者決定
+- [ ] ai-nexus F1：M2-00a 的規則抓不到方法參考（`.map(Long::parseLong)`）與 `long` 型別網址參數的全形數字，要不要另開項目由使用者決定
+- [ ] ai-nexus F2：時區規則未涵蓋 `ZoneOffset.ofHours`、`Calendar.getInstance()` 等，要不要擴充由使用者決定
+- [ ] ai-nexus M2-00c：IT 輪詢與等鎖輔助統一（C1），尚未寫進 plan.md
+- [ ] 印記延伸：比對專案腳本的遠端快照 tree（M2-00b 報告第 7 節第 5 點，先觀察）
 - [ ] Antigravity 版移植（主版本在 ai-nexus 實跑過後）

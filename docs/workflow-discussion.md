@@ -537,6 +537,12 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 - 未追蹤的 `docs/discussions/DG-JWT-回覆*.md` 是使用者自己的檔，不要動、不要納入 commit。
 - config D 節仍缺「實跑驗證」欄，下一棒 `shan-implement` 會附上建議的一行請使用者貼上。
 
+**2026-12-14 補充（階段 1 實跑後）**
+
+- ai-nexus `feat/m2-00b-arch-rules`（`15523e6`、`cea2071`、`d5ba967`）在 worktree `D:\nec\00_dev-projects\nec-ai\ai-nexus\.claude\worktrees\m2-00b-0009d4`，**未 push、未開 MR**；push 指令與 MR 資訊在實跑 session `local_07006925-8a5f-4dec-850b-c9f31ea714ca` 的回覆裡。驗收報告在該 worktree 的 `.scratch/m2-00b/phase1-validation.md`，需由使用者複製到主 checkout。
+- 使用者的主 checkout 停在自己的 `chore/ci-workflow-rules`（未 push 的 CI 修改），之後的實跑一律開獨立 worktree。
+- 進度勾選以 `roadmap.md` 為準；本節的 9.2、9.3 是 2026-12-14 早上的快照，已過時的部分以 roadmap.md 為準。
+
 ### 9.2 實作藍圖進度
 
 | 階段 | 狀態 |
