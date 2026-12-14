@@ -73,8 +73,11 @@ ai-nexus 端待使用者處理：push `m2-00c` 分支並開 MR（target 先選 `
 ### 階段 3b：審查第三軸（可與 2、3 並行）
 
 - [ ] 「執行期與安全」審查者，高風險時加開
+  - 參考 CodeMender（借鏡：DevFest 2026 筆記，2026-12-14）：只審 diff 加往外一層呼叫端，沒改到的既有問題標 `[LEGACY / UNTOUCHED]` 不擋合併；🔴 要附重現方式（一個測試或一段請求），附不出來就降級
 - [ ] Spring Boot 審查包（依版本載入、每條標明能否機器化）
+  - 標成能機器化的條目改用 grep、ArchUnit 或 Semgrep 腳本快篩，AI 只審跨檔案語意與狀態機（借鏡：DevFest 2026 筆記，2026-12-14）
 - [ ] golden diffs 加高風險案例
+  - 出題方式改「時光機回測」（借鏡：DevFest 2026 筆記，2026-12-14）：從 ai-nexus git 歷史挑真實修過的 bug，切回修正前給審查者審；同題分提示難度（不提示／提示檔案／提示行數）；裁判分開判漏修、改過頭、改壞既有功能。一併解決「其他待處理」的 golden diffs 補較難案例
 - [ ] ai-nexus Gate 補「累積的不修 🟡」檢查（專案端）
 
 ### 階段 4：技術顧問升級（可與 2、3 並行）
@@ -89,12 +92,19 @@ ai-nexus 端待使用者處理：push `m2-00c` 分支並開 MR（target 先選 `
 - [ ] 草稿區契約補上 `state.md`、回報檔、`pending-sync.md`
 - [ ] 回歸 eval：sub session 依 brief 自行呼叫 shan-implement
   - 實測（M2-00c）：`disable-model-invocation` 讓 sub session 的 Skill 工具拒絕呼叫，harness 也明說不得以其他方式複製流程；brief 不可寫「讀 SKILL.md 照做」的備援。目前只能由使用者在 sub session 輸入指令，協調者設計要決定：改 skill 設定、或把「使用者輸入」排進流程
+- [ ] 設計時納入（借鏡：DevFest 2026 筆記，2026-12-14）：
+  - 使用者核准綁 commit SHA，之後再推任何 commit 就作廢重審（比照印記綁 tree hash）
+  - 依階段隔離權限：自動模式的寫入、push 等權限由 guard 依階段開關，不只靠 brief 文字
+  - 逾時或工具故障時閘門擋下還是記錄後放行，依風險事先寫明（高風險擋下），寫進 config K 節
+  - 中斷或額度耗盡的審查、子代理報告不得當成「沒有問題」
+  - 少一層 LLM 轉述：session 之間用檔案交接；`state.md` 只記已確認的事實與決定，不記敘事、不帶過去的拒絕
 - [ ] ai-nexus 實跑
 
 ### 全部完成之後
 
 - [ ] 瘦身 ai-nexus 的 `docs/plan.md`（約 236KB；第 7 節進度紀錄占一半），搬成新的計畫項目格式
   - 使用者關切（2026-12-14）：plan.md 隨開發一路變大，到 M5～M7 時每個 session 的載入負擔；另外每個項目都改 plan.md，平行分支容易衝突（M2-00c 實跑時已碰到）
+  - 可參考預編譯知識層的三層分法（借鏡：DevFest 2026 筆記，2026-12-14）：只增不改的原始紀錄、整理後的目前狀態、欄位規則；過時內容標 `superseded_by` 指向新版
   - 方向（待定案）：plan.md 只留規則、目前里程碑的項目索引；完成的里程碑封存成各自的檔；第 7 節進度紀錄改成只追加的獨立檔、不列入每棒必讀；目前位置改由協調者的 `state.md`（階段 5）承擔
 - [ ] 開始 M2 開發
 
@@ -106,3 +116,5 @@ ai-nexus 端待使用者處理：push `m2-00c` 分支並開 MR（target 先選 `
 - [x] ai-nexus M2-00c：IT 輪詢與等鎖輔助統一（C1）——已在階段 2 實跑完成，待 push 與 MR
 - [ ] 印記延伸：比對專案腳本的遠端快照 tree（M2-00b 報告第 7 節第 5 點，先觀察）
 - [ ] Antigravity 版移植（主版本在 ai-nexus 實跑過後）
+- [ ] 驗證印記擋「一個測試都沒跑到」：`verify-stamp.sh run` 目前不檢查 `Tests run: 0`，`-Dtest` 寫錯時印記照蓋，只能靠模型讀 log 發現（借鏡：DevFest 2026 筆記，2026-12-14）
+- [ ] MUST 條文強制力盤點：列出各 SKILL.md 的 MUST／MUST NOT，標出哪些有 hook 或腳本把關、哪些只有文字，只有文字的列為機器化候選（借鏡：DevFest 2026 筆記，2026-12-14）
