@@ -335,7 +335,9 @@ node <shan-skills>/scripts/advisor-blind-test.mjs sample .scratch/blind-M2.md --
 node <shan-skills>/scripts/advisor-blind-test.mjs score .scratch/blind-M2.md
 ```
 
-`--level 列出` 只抽有影響的決策；`--seed` 固定抽樣結果。結果檔列出一致率與每題對照。不一致的題目回頭看理由：顧問漏看了什麼，就修顧問的指引或 J 節範圍；你掌握了顧問拿不到的事實，那類決策應該交回。
+`--level 列出` 只抽有影響的決策；`--seed` 固定抽樣結果。結果檔列出一致率與每題對照。
+
+問卷每題附出處、類型與情境（紀錄的「問題」欄），選項裡夾帶的評語會被拿掉。沒寫情境的舊紀錄預設不抽——只有一句標題，作答時想不起在決定什麼；要一併抽就加 `--include-thin`。同一份紀錄出現在主 checkout 與 worktree 時只算一份。作答前不要重讀那則紀錄；情境不夠答不出來就填「跳過」，不算進一致率。不一致的題目回頭看理由：顧問漏看了什麼，就修顧問的指引或 J 節範圍；你掌握了顧問拿不到的事實，那類決策應該交回。
 
 ---
 

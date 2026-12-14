@@ -2,7 +2,7 @@
 // 技術顧問盲測：從 auto-decisions.md 抽題，產生不含答案的問卷；使用者作答後比對一致率。
 //
 // 用法：
-//   node advisor-blind-test.mjs sample <問卷.md> [--n 5] [--seed <字串>] [--level 列出] <auto-decisions.md>...
+//   node advisor-blind-test.mjs sample <問卷.md> [--n 5] [--seed <字串>] [--level 列出] [--include-thin] <auto-decisions.md>...
 //   node advisor-blind-test.mjs score <問卷.md>
 //
 // sample 另寫 <問卷>.key.json（答案與出處）。作答前不要打開它，也不要回頭查 auto-decisions.md。
@@ -11,15 +11,19 @@
 //
 // 抽題條件：格式見草稿區契約的 auto-decisions.md；「兩案」至少兩個選項、「顧問判定」解析得出
 // 照做 X 或交回使用者。被「更正」過的決策不抽（使用者已經看過答案）。解析不了的條目略過並報數量。
+// 沒有「問題」欄（情境敘述）的條目只有一句標題，作答者想不起在決定什麼，預設不抽；--include-thin 才抽。
+// 內容完全相同的檔案只算一份（主 checkout 與 worktree 常各有一份同樣的紀錄）。
+// 選項裡括號夾帶的評語（「須交回」「推薦」「最小 patch」之類）會被拿掉，免得洩題。
 //
 // 結束代碼：0 完成；1 沒有可抽的題目或找不到答案檔；2 用法錯誤。
 
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 
 function usage(msg) {
   if (msg) console.error(`advisor-blind-test：${msg}`);
-  console.error("用法：advisor-blind-test.mjs sample <問卷.md> [--n 5] [--seed <字串>] [--level 列出] <auto-decisions.md>...");
+  console.error("用法：advisor-blind-test.mjs sample <問卷.md> [--n 5] [--seed <字串>] [--level 列出] [--include-thin] <auto-decisions.md>...");
   console.error("      advisor-blind-test.mjs score <問卷.md>");
   process.exit(2);
 }
@@ -52,8 +56,17 @@ function splitOptions(s) {
     last = { id: m[1], start: re.lastIndex };
   }
   if (last) parts.push({ id: last.id, text: s.slice(last.start).trim() });
-  return parts;
+  return parts.map((p) => ({ ...p, text: stripVerdictHints(p.text) }));
 }
+
+// 拿掉選項裡會洩題的括號評語
+const HINT = /交回|推薦|建議|最小\s*patch|正解|架構一致|較佳|較好|違反/i;
+function stripVerdictHints(t) {
+  return t.replace(/[（(][^（）()]*[）)]/g, (seg) => (HINT.test(seg) ? "" : seg)).replace(/\s{2,}/g, " ").trim();
+}
+
+// 項目名稱：檔案所在目錄名（草稿區是 <草稿區>/<slug>/auto-decisions.md）
+const slugOf = (file) => path.basename(path.dirname(path.resolve(file)));
 
 function parseFile(file) {
   const text = readFileSync(file, "utf8").replace(/\r/g, "");
@@ -69,11 +82,17 @@ function parseFile(file) {
       return m ? m[1].trim() : null;
     };
     const segs = head.replace(/^## /, "").split(/\s+—\s+/);
+    let title = segs[segs.length - 1], bar = segs.length >= 4 ? segs[2] : "";
+    // 舊格式把棒次寫在標題括號裡：「## AD2 — 測試切入點（S1）」
+    const tb = title.match(/^(.*?)[（(]((?:S\d+)[^）)]*)[）)]\s*$/);
+    if (tb) { title = tb[1].trim(); if (!bar) bar = tb[2]; }
     entries.push({
       file,
+      slug: slugOf(file),
       id: `AD${idm[1]}`,
-      bar: segs.length >= 4 ? segs[2] : "",
-      title: segs[segs.length - 1],
+      bar,
+      title,
+      question: field("問題") || "",
       type: field("類型") || "",
       options: splitOptions(field("兩案") || ""),
       rawOptions: field("兩案") || "",
@@ -99,7 +118,7 @@ function rng(seed) {
 }
 
 function cmdSample(args) {
-  let n = 5, seed = new Date().toISOString().slice(0, 10), level = null;
+  let n = 5, seed = new Date().toISOString().slice(0, 10), level = null, includeThin = false;
   const files = [];
   const out = args.shift();
   if (!out) usage("缺問卷路徑");
@@ -108,24 +127,31 @@ function cmdSample(args) {
     if (a === "--n") { n = parseInt(args.shift(), 10); if (!(n > 0)) usage("--n 要是正整數"); }
     else if (a === "--seed") { seed = args.shift(); if (!seed) usage("--seed 缺值"); }
     else if (a === "--level") { level = args.shift(); if (!level) usage("--level 缺值"); }
+    else if (a === "--include-thin") includeThin = true;
     else if (a.startsWith("--")) usage(`不認得的選項 ${a}`);
     else files.push(a);
   }
   if (!files.length) usage("缺 auto-decisions.md");
   for (const f of files) if (!existsSync(f)) usage(`找不到 ${f}`);
 
-  let pool = [], skipped = 0, excludedCorrected = 0, excludedLevel = 0;
+  let pool = [], skipped = 0, excludedCorrected = 0, excludedLevel = 0, thin = 0, dupFiles = 0;
+  const seen = new Set();
   for (const f of files) {
+    const h = createHash("sha1").update(readFileSync(f, "utf8").replace(/\r/g, "")).digest("hex");
+    if (seen.has(h)) { dupFiles++; continue; }
+    seen.add(h);
     const { entries, corrected } = parseFile(f);
     for (const e of entries) {
       if (corrected.has(e.id)) { excludedCorrected++; continue; }
       if (e.options.length < 2 || !e.verdict || /無對立方案/.test(e.rawOptions)) { skipped++; continue; }
       if (level && e.level !== level) { excludedLevel++; continue; }
+      if (!e.question && !includeThin) { thin++; continue; }
       pool.push(e);
     }
   }
+  const stats = `解析不了 ${skipped}、被更正過 ${excludedCorrected}、情境不足 ${thin}${level ? `、等級不符 ${excludedLevel}` : ""}、重複的檔案 ${dupFiles}`;
   if (!pool.length) {
-    console.error(`advisor-blind-test：沒有可抽的題目（解析不了 ${skipped}、被更正過 ${excludedCorrected}、等級不符 ${excludedLevel}）`);
+    console.error(`advisor-blind-test：沒有可抽的題目（${stats}）${thin ? "；舊紀錄沒有「問題」欄，加 --include-thin 可一併抽，但作答者可能想不起情境" : ""}`);
     process.exit(1);
   }
   const r = rng(seed);
@@ -138,13 +164,15 @@ function cmdSample(args) {
     `> 抽樣：${picked.length} 題（可抽 ${pool.length}、種子 \`${seed}\`${level ? `、等級 ${level}` : ""}）`,
     "> 作答前**不要**打開同名的 `.key.json`，也不要回頭查 `auto-decisions.md`。需要時可以讀 spec 與程式碼。",
     "> 每題在「你的選擇：」後面填選項代號（A、B…），或「交回」（你認為這題不該由顧問決定）。理由選填。",
+    "> 情境不夠、答不出來的題目填「跳過」，不算進一致率。",
     `> 寫完執行：\`node <shan-skills>/scripts/advisor-blind-test.mjs score ${path.basename(out)}\``,
     "",
   ];
   picked.forEach((e, i) => {
     lines.push(`## Q${i + 1} — ${e.title}`, "");
+    lines.push(`- 出處：${e.slug}${e.bar ? `（${e.bar}）` : ""}`);
     lines.push(`- 類型：${e.type || "（未記）"}`);
-    if (e.bar) lines.push(`- 棒次：${e.bar}`);
+    lines.push(`- 情境：${e.question || "（紀錄沒有寫情境，只有標題）"}`);
     lines.push("- 選項：");
     for (const o of e.options) lines.push(`  - **${o.id}**：${o.text}`);
     lines.push("", "你的選擇：", "", "理由：", "");
@@ -154,7 +182,7 @@ function cmdSample(args) {
     q: i + 1, file: e.file, id: e.id, title: e.title, verdict: e.verdict, leaning: e.leaning, level: e.level,
   }));
   writeFileSync(keyPath(out), JSON.stringify({ seed, level, key }, null, 2));
-  console.log(`已產生問卷 ${out}（${picked.length} 題；可抽 ${pool.length}、解析不了略過 ${skipped}、被更正過 ${excludedCorrected}${level ? `、等級不符 ${excludedLevel}` : ""}）`);
+  console.log(`已產生問卷 ${out}（${picked.length} 題；可抽 ${pool.length}、${stats}）`);
   console.log(`答案檔 ${keyPath(out)}：作答前不要打開`);
 }
 
