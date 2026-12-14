@@ -31,10 +31,15 @@ git("config", "user.name", "coord-test"); git("config", "user.email", "coord-tes
 git("config", "core.hooksPath", "/dev/null");
 git("commit", "-q", "--allow-empty", "-m", "base");
 const head = () => git("rev-parse", "HEAD").stdout.trim();
+// 給 done 確認遠端用的 bare repo
+const REMOTE = path.join(SB, "remote.git");
+spawnSync("git", ["init", "-q", "--bare", REMOTE]);
+git("remote", "add", "origin", REMOTE);
 
 // 1. 建立
 let r = run("init", "--range", "M-01,M-02", "--mode", "auto");
 expect("init 成功並產生 state.md", r.status === 0 && existsSync(path.join(DIR, "state.md")), show(r));
+expect("init 在空目錄不提醒", !/提醒/.test(r.stdout), show(r));
 r = run("init", "--range", "M-01");
 expect("狀態檔已存在時 init 拒絕（1）", r.status === 1, show(r));
 r = run("add-item", "--item", "M-09", "--bars", "S1");
@@ -97,10 +102,14 @@ const sha1 = head();
 run("gate", "--item", "M-01", "--sha", sha1);
 n = next();
 expect("高風險項目的閘門擋住後續", n.action === "wait-gate" && n.item === "M-01", JSON.stringify(n));
+r = run("gate", "--item", "M-01", "--sha", sha1);
+expect("同 SHA 重複進閘門不重複記錄", r.status === 0 && /已在閘門/.test(r.stdout) && state().log.filter((l) => l.event === "gate").length === 1, show(r));
 r = run("approve", "--item", "M-01", "--sha", "0000000");
-expect("核准的 SHA 不是進閘門時的就拒絕", r.status === 1 && /重新進閘門/.test(r.stderr), show(r));
+expect("核准的 SHA 不是進閘門時的就拒絕，訊息不推測原因", r.status === 1 && /不是進閘門時的/.test(r.stderr) && !/之後有新 commit/.test(r.stderr), show(r));
 r = run("approve", "--item", "M-01", "--sha", sha1.slice(0, 8));
-expect("核准進閘門時的 SHA（短 SHA 亦可）", r.status === 0, show(r));
+expect("核准進閘門時的 SHA（短 SHA 亦可），並印出結果", r.status === 0 && /核准/.test(r.stdout), show(r));
+n = next();
+expect("高風險項目核准後 next 是等 push，且標示停下", n.action === "wait-push" && n.stopped === true, JSON.stringify(n));
 r = run("check-approval", "--item", "M-01", "--repo", GIT);
 expect("HEAD 就是核准的 commit 時相符", r.status === 0 && /相符/.test(r.stdout), show(r));
 git("commit", "-q", "--allow-empty", "-m", "after approval");
@@ -108,7 +117,18 @@ r = run("check-approval", "--item", "M-01", "--repo", GIT);
 expect("核准後多了 commit 就不符（1）", r.status === 1 && /核准作廢/.test(r.stdout), show(r));
 r = run("done", "--item", "M-02");
 expect("沒核准不能標完成", r.status === 1, show(r));
-run("done", "--item", "M-01");
+r = run("done", "--item", "M-01");
+expect("沒有記下 worktree 也沒給 --repo 時為用法錯誤（2）", r.status === 2 && /--repo/.test(r.stderr), show(r));
+r = run("done", "--item", "M-01", "--repo", GIT);
+expect("遠端還沒有分支時不標完成", r.status === 1 && /還沒 push/.test(r.stderr), show(r));
+git("push", "-q", "origin", "HEAD:refs/heads/main");
+r = run("done", "--item", "M-01", "--repo", GIT);
+expect("遠端 SHA 不是核准的 SHA 時不標完成", r.status === 1 && /不一致/.test(r.stderr), show(r));
+r = run("done", "--item", "M-01", "--repo", GIT, "--remote", "nowhere");
+expect("連不上遠端時不標完成", r.status === 1 && /無法確認/.test(r.stderr), show(r));
+git("push", "-q", "-f", "origin", `${sha1}:refs/heads/main`);
+r = run("done", "--item", "M-01", "--repo", GIT);
+expect("遠端 SHA 等於核准的 SHA 才標完成", r.status === 0 && /完成/.test(r.stdout) && state().items["M-01"].status === "done", show(r));
 
 // 7. 中低風險閘門不擋；不擋的裁決不擋派工
 run("unblock", "--item", "M-02", "--decision", "不納入");
@@ -117,6 +137,34 @@ expect("解除裁決後派 M-02 S1", n.action === "dispatch" && n.item === "M-02
 run("block", "--item", "M-02", "--reason", "命名", "--question", "要不要改名？");
 n = next();
 expect("不擋的裁決照常派工", n.action === "dispatch" && n.item === "M-02", JSON.stringify(n));
+
+// 7b. 換手、裁決、回報的正式欄位、分支與 worktree
+r = run("handoff", "--to", "local_coord2", "--note", "M-01 完成後換手");
+expect("handoff 記下現任協調者", r.status === 0 && /#2 local_coord2/.test(r.stdout), show(r));
+r = run("decide", "--item", "M-02", "--question", "基底分支？", "--decision", "疊在 M-01 上");
+expect("decide 記下沒有先 block 的裁決", r.status === 0 && state().items["M-02"].decisions.some((d) => d.decision === "疊在 M-01 上"), show(r));
+r = run("unblock", "--item", "M-01", "--decision", "x");
+expect("沒在等裁決時 unblock 拒絕並指向 decide", r.status === 1 && /decide/.test(r.stderr), show(r));
+r = run("dispatch", "--item", "M-02", "--bar", "S1", "--session", "local_s1", "--branch", "feat/m-02");
+expect("dispatch 印出結果並記下分支", r.status === 0 && /已派出/.test(r.stdout) && state().items["M-02"].branch === "feat/m-02", show(r));
+r = run("report", "--item", "M-02", "--bar", "S1", "--status", "done", "--commit", "bbbbbbb", "--stamp", "s2", "--review", "v2",
+  "--allow", "docs/plan.md", "--allow", "docs/tasks.md", "--listed", "AD1, AD3", "--findings", "F1,F3", "--worktree", GIT);
+expect("report 收下放行路徑、列出級決策、發現與 worktree", r.status === 0 && state().items["M-02"].barState.S1.allow.length === 2
+  && state().items["M-02"].barState.S1.listed === "AD1,AD3" && state().items["M-02"].worktree === path.resolve(GIT), show(r));
+run("gate", "--item", "M-02", "--sha", head());
+run("approve", "--item", "M-02", "--sha", head());
+r = run("check-approval", "--item", "M-02");
+expect("check-approval 預設用該項目記下的 worktree", r.status === 0 && /相符/.test(r.stdout), show(r));
+run("unblock", "--item", "M-02", "--decision", "不改名");
+n = next();
+expect("只剩已核准的項目時 next 是等 push，且標示停下", n.action === "wait-push" && n.stopped === true && /M-02/.test(n.say), JSON.stringify(n));
+r = run("done", "--item", "M-02", "--branch", "feat/m-02");
+expect("done 預設用該項目的 worktree；遠端沒有分支就拒絕", r.status === 1 && /feat\/m-02/.test(r.stderr), show(r));
+git("push", "-q", "origin", "HEAD:refs/heads/feat/m-02");
+r = run("done", "--item", "M-02");
+expect("done 用記下的 worktree 與分支確認遠端", r.status === 0, show(r));
+n = next();
+expect("全部完成時 next 是 finished 且標示停下", n.action === "finished" && n.stopped === true, JSON.stringify(n));
 
 // 8. state.md：待同步 spec 的票、回報欄位、下一步
 mkdirSync(path.join(SCRATCH, "feat-a", "issues"), { recursive: true });
@@ -127,20 +175,26 @@ r = run("status");
 const md = readFileSync(path.join(DIR, "state.md"), "utf8");
 expect("state.md 列出待同步 spec 的票（只數有修訂文字且未 resolved 的）", /\| M-01 \| feat-a \| 高 \| done（核准 [0-9a-f]{8}） \| [^|]+ \| 1 \|/.test(md), md);
 expect("state.md 列出回報的 commit、印記與待使用者的事", /M-01 S1：done，commit def5678，印記 `s`/.test(md) && /待使用者：SpotBugs/.test(md), md);
-expect("state.md 有下一步與不擋的裁決", /- 下一步：派出 M-02 S1/.test(md) && /不擋：要不要改名/.test(md), md);
+expect("state.md 列出放行路徑、列出級決策與發現", /放行 `docs\/plan.md` `docs\/tasks.md`/.test(md) && /列出級決策 AD1,AD3/.test(md) && /待裁決的發現 F1,F3/.test(md), md);
+expect("state.md 列出現任協調者、分支與 worktree、全部裁決", /現任協調者：#2 local_coord2/.test(md) && /M-02：分支 feat\/m-02/.test(md)
+  && /要不要納入 X？→ 不納入/.test(md) && /基底分支？→ 疊在 M-01 上/.test(md), md);
 r = run("status", "--json");
-expect("status --json 附 next", r.status === 0 && JSON.parse(r.stdout).next.action === "dispatch", show(r));
+expect("status --json 附 next", r.status === 0 && JSON.parse(r.stdout).next.action === "finished", show(r));
 
-// 9. 手動模式：完成一棒後下一棒要問使用者
-const DIR2 = path.join(SB, "manual");
+// 9. 手動模式：完成一棒後下一棒要問使用者（目錄依慣例放 .scratch/coord/<範圍>，待同步票仍從 .scratch 數）
+const DIR2 = path.join(SCRATCH, "coord", "M-03");
+mkdirSync(DIR2, { recursive: true });
+writeFileSync(path.join(DIR2, "handoff.md"), "舊交接\n");
 const run2 = (...args) => spawnSync("node", [SCRIPT, args[0], "--dir", DIR2, ...args.slice(1)], { encoding: "utf8" });
-run2("init", "--range", "M-03");
-run2("add-item", "--item", "M-03", "--bars", "S1,S2");
+r = run2("init", "--range", "M-03");
+expect("init 遇到目錄裡有其他檔案時提醒", r.status === 0 && /提醒/.test(r.stdout) && /handoff.md/.test(r.stdout), show(r));
+run2("add-item", "--item", "M-03", "--bars", "S1,S2", "--slug", "feat-a");
 run2("prepare", "--item", "M-03");
 run2("dispatch", "--item", "M-03", "--bar", "S1");
 run2("report", "--item", "M-03", "--bar", "S1", "--status", "done", "--commit", "aaaaaaa", "--stamp", "s", "--review", "v");
 const n2 = JSON.parse(run2("next").stdout.trim().split("\n").pop());
 expect("手動模式完成一棒後 next 是問使用者", n2.action === "ask-continue" && n2.bar === "S2", JSON.stringify(n2));
+expect("狀態目錄在 .scratch/coord/<範圍> 時，仍從 .scratch 數待同步的票", /\| M-03 \| feat-a \| [^|]+ \| [^|]+ \| [^|]+ \| 1 \|/.test(readFileSync(path.join(DIR2, "state.md"), "utf8")));
 
 // 10. 用法錯誤
 r = spawnSync("node", [SCRIPT, "bogus"], { encoding: "utf8" });
