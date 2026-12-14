@@ -179,7 +179,7 @@ bash "${CLAUDE_SKILL_DIR}/../../scripts/verify-stamp.sh" check <草稿區>/<slug
 1. **原文完整轉述**給使用者，不過濾、不淡化
 2. 🔴 逐條查證，成立就修（此時清單還沒鎖，測試改得動）；改到的測試重跑紅燈檢查，再重跑驗證
 3. 🟡 等使用者裁決，🟢 不動
-4. 第 2 輪依項目風險，規則同 shan-implement：**高必跑；中本輪出過 🔴 才跑；低不跑**（出了 🔴 照中處理）。第 2 輪由使用者另開乾淨視窗跑 `/shan-skills:shan-code-review <slug> S0 <本輪審到的 HEAD>`，交接附資料夾（`git rev-parse --show-toplevel`）、整行指令與最後一次的 `驗證：…；印記：…`
+4. 第 2 輪依項目風險，規則同 shan-implement：**高必跑；中本輪出過 🔴 才跑；低不跑**（出了 🔴 照中處理）。第 2 輪由使用者另開乾淨視窗跑 `/shan-skills:shan-code-review <slug> S0 <定點>`（有修正 commit：本輪審到的 HEAD，不是修正 commit；沒有修正 commit：本棒起點），交接附資料夾（`git rev-parse --show-toplevel`）、整行指令與最後一次的 `驗證：…；印記：…`
 
 ---
 
