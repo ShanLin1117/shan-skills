@@ -1,6 +1,6 @@
 # AI 開發工作流檢討（討論紀錄）
 
-> 狀態：**全部主題已定案（2026-12-12），含第 4h 節 Antigravity 的 code review 建議**。**接手請先讀第 9 節「交接」。**實作進度：階段 0 已完成並在 ai-nexus 實跑（M2-00a）；階段 1 已實作、尚未實跑；其餘階段未開始，見第 8 節。新流程全貌見第 7 節，實作藍圖見第 8 節。換 session 時，新 session 讀本檔即可接手，不必翻對話紀錄。
+> 狀態：**全部主題已定案（2026-12-12），含第 4h 節 Antigravity 的 code review 建議**。**接手請先看 [roadmap.md](./roadmap.md)（目標、checklist、目前位置），再讀第 9 節「交接」。**實作進度：階段 0 已完成並在 ai-nexus 實跑（M2-00a）；階段 1 已實作、尚未實跑；其餘階段未開始，見第 8 節。新流程全貌見第 7 節，實作藍圖見第 8 節。換 session 時，新 session 讀本檔即可接手，不必翻對話紀錄。
 > 起始日期：2026-12-12。觸發點：ai-nexus（原 ai-steward）M1 里程碑收尾。
 > 與 `docs/coordinate-spec.md` 的關係：本檔討論整體流程；定案後再回頭修改 coordinate-spec 與各 skill。
 
@@ -519,7 +519,7 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 
 ## 9. 交接：目前進度與下一步（2026-12-14 更新）
 
-新 session 接手時先讀本節，再依需要回頭看第 6～8 節。
+新 session 接手時先看 [roadmap.md](./roadmap.md)，再讀本節，依需要回頭看第 6～8 節。進度勾選以 roadmap.md 為準，本節記的是分支與環境的細節。
 
 ### 9.1 現況
 

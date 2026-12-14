@@ -172,6 +172,7 @@ tests/verify-stamp-test.mjs     驗證印記測試
 tests/docx-test.py              docx 腳本測試
 WORKFLOW.md                     以一個具體功能走過完整流程的範例
 docs/scratch-contract.md        草稿區契約
+docs/roadmap.md                 新工作流的目標、各階段 checklist 與目前位置
 evals/cases.md                  skill 層的評測案例
 evals/review-golden/            審查命中率評測（golden diffs）
 antigravity/                    Google Antigravity 原生版 plugin（見 antigravity/README.md）
