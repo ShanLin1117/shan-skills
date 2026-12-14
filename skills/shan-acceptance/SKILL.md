@@ -108,6 +108,13 @@ disable-model-invocation: true
 
 **同一個測試連續 3 輪還是「原因錯」就停手**，在 `issues/` 開票（`ready-for-human`）並告知使用者——通常是 spec 或測試環境的問題。**外部服務不可用時照 config E 節處置**；紅燈檢查是本棒存在的理由，**MUST NOT** 跳過它直接加標記。
 
+**紅燈檢查發現 spec 與現況不一致**（例如 requirements 說要拒絕，現況其實是另一種行為，而且看不出哪一邊才是本意）：停下來開票（兩案併陳＋推薦立場），等使用者裁決。裁決要改 requirements 時：
+
+- **單人流程**（不是草稿區契約的完整模式）：使用者可以授權本棒同步——只改裁決涉及的條文，`Change Log` 追加一則，與驗收測試同一個 commit 提請
+- **完整模式**：requirements 屬 SA 的契約，本棒不改；疑義追加到 `req-questions.md` 交 SA，相關條目先列「不寫驗收測試的條件」或等答覆
+
+裁決寫進票的 `## Comments`、spec 也同步了（或決定不改）之後，**由本棒把票改 `resolved`**，不用另外請使用者交代。
+
 ---
 
 ## Step 6：產出清單、demo 與回指
@@ -192,7 +199,7 @@ bash "${CLAUDE_SKILL_DIR}/../../scripts/verify-stamp.sh" check <草稿區>/<slug
    - `review-S0.md`：第 1 輪的判定、已修正、已裁決不修、有異議；「實跑驗證」寫不適用與理由；交接寫第 2 輪要不要跑
    - `findings.md`：寫驗收時查到、會影響實作的事實（例如某個錯誤代碼 design 只寫了名稱，實作要對齊）
    - `session-map.md`：S0 標為完成；地圖與現況不符就改並追加修訂記錄
-4. 報告本棒結束：清單幾條（HTTP N、畫面 N、指令 N）、紅燈 N／先綠 N、鎖定的檔案、下一棒是 S1
+4. 報告本棒結束：清單幾條（HTTP N、畫面 N、指令 N）、紅燈 N／先綠 N、鎖定的檔案、下一棒是 S1。**回報開頭寫一句可以直接轉交的話**：「S0 完成：清單鎖定於 `<commit>`，A1～AN；第 2 輪<要跑（指令…）／不跑>；下一棒 S1」。本 session 若是由別的 session 開出來的（協調流程），這段回報就是交回去的內容，**不必等使用者說「通知主 session」**
 
 ---
 
@@ -205,7 +212,7 @@ bash "${CLAUDE_SKILL_DIR}/../../scripts/verify-stamp.sh" check <草稿區>/<slug
 3. 清單更新對應的列，`## 修訂記錄` 追加 `YYYY-MM-DD · 票 NN · <改了什麼> · <為什麼>`，`鎖定` 改回 `是`
 4. 重跑完整驗證（印記檔 `verify-S0.json`，舊的會自動改名保留），提請 commit，commit 後比對印記
 5. 呼叫 `shan-code-review`，參數 `<slug> S0 <修訂前的 HEAD> 驗證：…`（`review-S0.md` 已存在，會照第 2 輪以後的規則只審這次的修訂），結果照 Step 9 處理並追加到 `review-S0.md`
-6. 在票的 `## Comments` 記下改了什麼；票的狀態由使用者決定何時改 `resolved`
+6. 在票的 `## Comments` 記下改了什麼與修訂 commit，票改 `resolved`
 
 ---
 
@@ -213,6 +220,6 @@ bash "${CLAUDE_SKILL_DIR}/../../scripts/verify-stamp.sh" check <草稿區>/<slug
 
 - **MUST NOT 讀正式程式碼**（見「讀取範圍」）。缺契約就開票
 - **MUST NOT 寫正式程式碼或單元測試。** 本棒的產出只有驗收測試、`acceptance.md`、`demo.md`、`tasks.md` 的 `_Acceptance:` 行，以及草稿區的交接檔
-- **MUST NOT 修改 requirements 與 design。** spec 問題在 `issues/` 開票（兩案併陳＋推薦立場），告知使用者
+- **MUST NOT 修改 design；requirements 只在使用者授權的同步才改**（Step 5，單人流程）。其餘 spec 問題在 `issues/` 開票（兩案併陳＋推薦立場），告知使用者
 - **MUST NOT 自己解鎖或改「鎖定」那一行為否**——解鎖只由使用者做
 - 對外動作（push、開 MR）依 config **I 節**，預設一律需要使用者明確同意
