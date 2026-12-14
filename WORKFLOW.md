@@ -17,7 +17,7 @@
 | `/shan-skills:shan-acceptance` | spec + 測試共用元件（不讀正式程式碼） | 停用中的驗收測試 + `acceptance.md` + `demo.md` + `tasks.md` 的 `_Acceptance:`，人審清單後鎖定 | S0，全新視窗 |
 | `/shan-skills:shan-implement` | 一棒 | 綠燈 + commit + 自動審查 + 交接檔 | **每棒一個全新視窗** |
 | `/shan-skills:shan-code-review` | commit 後的 diff | 兩個面向報告 + 「呼叫端待辦」 | **自動 fork，不看呼叫端對話** |
-| `/shan-skills:shan-coordinate`（選用） | 計畫檔的一段範圍 | 前置批次 → 一棒一個 sub session → 項目閘門；狀態在 `coordinator/state.json` | 協調者自己一個視窗，每個項目換手 |
+| `/shan-skills:shan-coordinate`（選用） | 計畫檔的一段範圍 | 前置批次 → 一棒一個 sub session → 項目閘門；狀態在 `coord/<範圍代號>/state.json` | 協調者自己一個視窗，每個項目換手 |
 
 **協調者是選用的**：上面每一支都可以自己一棒一棒叫。項目多、想讓它自動往下跑時，用 `/shan-skills:shan-coordinate auto <範圍>`：開跑前把 spec 核可、風險分級、驗收清單一次問完，之後只在停下條件（四類交回、驗證連續失敗、環境壞了）與項目閘門找你；sub session 由協調者開，brief 明文指名 skill，它們自己開工、本機 commit、用狀態腳本回報。push 永遠是你做，而且核准綁 commit SHA——核准後又多了 commit 就要重看。設計理由見 [docs/coordinate-spec.md](./docs/coordinate-spec.md)。
 
