@@ -2,13 +2,13 @@
 
 > 一頁看懂：**最終目標是什麼、做到哪一步、下一步是什麼**。每完成一項就在這裡打勾。
 > 詳細的決定與理由在 [workflow-discussion.md](./workflow-discussion.md)（第 6 節決策紀錄、第 8 節實作藍圖、第 9 節交接）。
-> 最後更新：2026-12-14
+> 最後更新：2026-12-14（階段 1 實跑完成）
 
 ## 目前位置
 
-**▶ 階段 1：ai-nexus 實跑進行中**（session「ai-nexus 階段 1 實跑：驗證印記」，標的 M2-00b）
+**▶ 階段 1：依實跑報告修 skill**（實跑已完成：M2-00b，印記包住遠端驗證兩次皆相符；報告在 ai-nexus worktree `m2-00b-0009d4` 的 `.scratch/m2-00b/phase1-validation.md`）
 
-下一步：實跑報告回來 → 依報告修 skill → 合併 shan-skills PR → 進階段 2。
+下一步：修報告第 7 節的改善點 → 使用者跑第 2 輪定點演練 → 合併 shan-skills PR → 換新的協調 session → 進階段 2。
 
 ## 最終目標
 
@@ -32,7 +32,7 @@
 - [x] golden diffs 審查命中率評測
 - [x] ai-nexus 實跑（M2-00a，已合併）
 - [x] 依實跑報告修 5 個改善點
-- [ ] 第 2 輪定點演練（併入階段 1 實跑，有修正 commit 時跑）
+- [ ] 第 2 輪定點演練：M2-00b 有修正 commit，待使用者在 worktree 執行 `/shan-skills:shan-code-review m2-00b S1 cea2071`
 
 ### 階段 1：驗證印記 ◀ 進行中
 
@@ -40,7 +40,7 @@
 - [x] shan-implement：驗證經印記、commit 後比對、勾選須有印記與實跑證據
 - [x] shan-code-review：fork 自行比對印記
 - [x] 草稿區契約登記印記檔
-- [ ] ai-nexus 實跑（M2-00b，進行中）
+- [x] ai-nexus 實跑（M2-00b：印記包住 `verify-remote.ps1` 兩次皆通過、commit 後比對相符、fork 自行比對；備援 `verify-queue.ps1` 未觸發）
 - [ ] 依實跑報告修 skill
 - [ ] 合併 shan-skills PR（`feat/workflow-v3-phase1`）
 
