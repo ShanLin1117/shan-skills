@@ -126,7 +126,7 @@ M1 的 13 則 🔴 大多落在幾類：log 外洩（P7，4 則）、預期內�
 | 2-4 | 計畫項目格式（2026-12-14） | 階段 2 只定風險等級：寫在**計畫項目**上（有沒有 spec 都適用；config A 節指明計畫檔），spec 不重複寫。驗收條件清單的位置留到階段 3 設計驗收棒時再定。ai-nexus plan.md 的實際搬遷仍留到全部階段完成後 |
 | 2-5 | config 格式版本（2026-12-14） | 維持 `v2`；A 節「計畫檔」、J 節（決策委派）、K 節（風險分級）都是選填，缺了用預設值：委派關、風險不分級時一律當「中」 |
 | 2-6 | 風險觸發條件的寫法（2026-12-14） | config K 節寫類別與說明（協調者提案分級用）；可機器偵測的類別在 `.shan/guard.yaml` 的 `risk_high_paths` 列路徑 glob，與 K 節一致（照受保護路徑的模式） |
-| 2-7 | 階段 2 就接上風險等級的消費者（2026-12-14） | `shan-implement` 依項目風險決定第 2 輪（高必跑、中出 🔴 才跑、低不跑），勾選前以 `scripts/risk-check.sh --staged` 比對本項目已 commit 加已 stage 的改動與 `risk_high_paths`，碰到就升為高並記在計畫項目上，與勾選同一個 commit（只升不降） |
+| 2-7 | 階段 2 就接上風險等級的消費者（2026-12-14） | `shan-implement` 依項目風險決定第 2 輪（高必跑、中出 🔴 才跑、低不跑），勾選前以 `scripts/risk-check.sh --staged <本棒起點>` 比對本棒已 commit 加已 stage 的改動與 `risk_high_paths`（M2-00c 實跑後由預設分支改為本棒起點，避免疊在未合併分支時誤升級），碰到就升為高並記在計畫項目上，與勾選同一個 commit（只升不降） |
 | 2-8 | tasks 回指驗收測試（2026-12-14） | 延到階段 3，與驗收條件清單位置一起定；階段 2 的 tasks 只寫做什麼與完成標準（REQ 回指） |
 
 ## 4c. 主題 D：決策顧問擴大為「技術顧問」（已定案，2026-12-12）
@@ -545,6 +545,12 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 - 兩條的 MR 資訊在實跑 session（`local_e40d4806-a1f7-4267-888d-d120cd13b6c1`）的回覆裡；`deny_push` 會擋 agent，push 要使用者在自己的終端機執行。
 - 未追蹤的 `docs/discussions/DG-JWT-回覆*.md` 是使用者自己的檔，不要動、不要納入 commit。
 - config D 節仍缺「實跑驗證」欄，下一棒 `shan-implement` 會附上建議的一行請使用者貼上。
+
+**2026-12-14 補充（階段 2 完成後）**
+
+- shan-skills `feat/workflow-v3-phase2`（從 `feat/workflow-v3-phase1` 分出）：階段 2 實作與依 M2-00c 實跑報告的修正，**未 push**。進度與待辦以 `roadmap.md` 為準。
+- ai-nexus `claude/m2-00c-it-wait-helpers-85ad45`（4 個 commit：`00da57b` 風險設定、`10b85bc` plan、`b844e65` 實作、`af32f61` 審查修正），worktree `D:\nec\00_dev-projects\nec-ai\ai-nexus\.claude\worktrees\m2-00c-it-wait-helpers-85ad45`，疊在未合併的 `feat/m2-00b-arch-rules` 上，**未 push**。push 指令與 MR 資訊在實跑 session `local_a847bd15-7fd5-4c3c-aa5a-23332dd4296a` 的回覆；驗收報告 `.scratch/m2-00c/phase2-validation.md`、三層量測 `.scratch/m2-00c/phase2-layers.md`（在該 worktree）。
+- 實跑 session 無法自己呼叫 `shan-implement`（`disable-model-invocation`），要使用者在該 session 輸入 `/shan-skills:shan-implement <slug> S<X>`；brief 不要寫讀檔備援。
 
 **2026-12-14 補充（階段 1 實跑後）**
 
