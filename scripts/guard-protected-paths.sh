@@ -8,10 +8,8 @@
 GUARD="$(guard_file)"
 [ -z "$GUARD" ] && exit 0
 
-FILE="$(json_get tool_input.file_path)"
-[ -z "$FILE" ] && FILE="$(json_get tool_input.notebook_path)"
+FILE="$HOOK_FILE"   # lib.sh 已取出並把反斜線轉成斜線
 [ -z "$FILE" ] && exit 0
-FILE="${FILE//\\//}"
 
 ROOT="$(project_root)"
 REL="$FILE"

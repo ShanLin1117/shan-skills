@@ -137,6 +137,34 @@ run("SHAN_GUARD_OFF=1 放行", "allow", P, W("\\.kiro\\specs\\foo\\design.md"), 
 renameSync(guardPath, guardPath + ".bak");
 run("無 guard.yaml 靜默放行", "allow", P, W("\\.kiro\\specs\\foo\\design.md"));
 renameSync(guardPath + ".bak", guardPath);
+// worktree：session 在 git worktree 裡工作時 CLAUDE_PROJECT_DIR 可能仍指向主 checkout，
+// 護欄要以被寫入的檔案（沒有就看 cwd）所在的 worktree 為根，否則讀到主 checkout 的 guard.yaml 與分支
+const WT = `${SB}-wt`, WTW = WT.replace(/\//g, "\\");
+process.on("exit", () => rmSync(WT, { recursive: true, force: true }));
+git("checkout", "-q", "-b", "side");
+git("worktree", "add", "-q", WT, "master");
+mkdirSync(path.join(WT, ".shan"), { recursive: true });
+writeFileSync(path.join(WT, ".shan", "guard.yaml"), GUARD
+  + 'acceptance_manifests:\n  - "docs/specs/*/acceptance.md"\n');
+mkdirSync(path.join(WT, "docs/specs/feat-a"), { recursive: true });
+writeFileSync(path.join(WT, "docs/specs/feat-a/acceptance.md"), manifest("是"));
+mkdirSync(path.join(WT, "src/test/java/a"), { recursive: true });
+writeFileSync(path.join(WT, TEST_REL), "class FooAcceptanceIT { void a1() {} }\n");
+const WTI = (input) => JSON.stringify({ cwd: WTW, ...input });
+run("worktree：鎖定的驗收測試在 worktree 裡也拒絕", "deny", P, WTI({ tool_name: "Write", tool_input: { file_path: path.join(WTW, TEST_REL), content: "x" } }));
+run("worktree：以相對路徑寫入也拒絕", "deny", P, WTI({ tool_name: "Write", tool_input: { file_path: TEST_REL, content: "x" } }));
+run("worktree：主 checkout 沒鎖的同名檔放行", "allow", P, { tool_name: "Write", tool_input: { file_path: path.join(SBW, TEST_REL), content: "x" } });
+run("worktree：cwd 在 master 的 worktree 時 commit 拒絕", "deny", G, WTI(B("git commit -m x")));
+run("worktree：cwd 在主 checkout 的 side 分支時 commit 放行", "allow", G, B("git commit -m x"));
+const OTHER = `${SB}-other`;
+process.on("exit", () => rmSync(OTHER, { recursive: true, force: true }));
+mkdirSync(path.join(OTHER, ".shan"), { recursive: true });
+spawnSync("git", ["-C", OTHER, "init", "-q", "-b", "master"]);
+writeFileSync(path.join(OTHER, ".shan", "guard.yaml"), 'version: 2\nprotected_paths:\n  - "locked/**"\n');
+run("worktree：別的 repo 不換根（照舊用專案的 guard）", "allow", P, { tool_name: "Write", tool_input: { file_path: path.join(OTHER, "locked", "a.md"), content: "x" } });
+git("worktree", "remove", "--force", WT);
+git("checkout", "-q", "master");
+
 run("壞 JSON 放行", "allow", G, "not json at all");
 run("空輸入放行", "allow", P, "");
 
