@@ -14,6 +14,7 @@
 | `/shan-skills:shan-spec-qa` | spec 草稿 | 修訂後的 spec + `qa-report.md`（+ `issues/`） | 任何視窗，它自己 spawn 冷 subagent |
 | **你手動把 spec 搬進正式目錄** | | | 人工核可閘門；hook 擋住 skill 寫入 |
 | `/shan-skills:shan-plan` | spec + `qa-report.md` + `findings.md` + 未 resolved 的票 | `session-map.md` + 開場 prompt | 新視窗 |
+| `/shan-skills:shan-acceptance` | spec + 測試共用元件（不讀正式程式碼） | 停用中的驗收測試 + `acceptance.md` + `demo.md` + `tasks.md` 的 `_Acceptance:`，人審清單後鎖定 | S0，全新視窗 |
 | `/shan-skills:shan-implement` | 一棒 | 綠燈 + commit + 自動審查 + 交接檔 | **每棒一個全新視窗** |
 | `/shan-skills:shan-code-review` | commit 後的 diff | 兩個面向報告 + 「呼叫端待辦」 | **自動 fork，不看呼叫端對話** |
 
@@ -166,6 +167,8 @@ S1  migration + Coupon 資料模型 + 資料存取     不可逆變更 → 高�
 S2  折扣併入金額計算鏈 + 測試                  依賴 S1
 S3  結帳 API 帶入優惠券 + 稽核                 依賴 S1；與 S2 無依賴 → 同屬前沿
 ```
+
+有 spec 的項目，第一棒固定是驗收棒 **S0**（`shan-acceptance`）：只讀 spec 與測試共用元件寫驗收測試、跑紅燈檢查、加停用標記，產出驗收條件清單 `acceptance.md` 與 `demo.md`，你審過清單才 commit，審查後鎖定。之後實作棒只能刪掉自己任務的停用標記，讓那幾條驗收轉綠；覺得驗收寫錯就開驗收票。沒有對外邊界的項目（純重構、設定類）不開 S0。
 
 然後問**三個具體問題**（粒度、阻塞關係、該合併或再拆的），不是「這樣 OK 嗎」。
 

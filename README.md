@@ -20,6 +20,8 @@ shan-spec-qa      spec 品保 ─────────→ 四道閘門：格�
      ↓
 shan-plan         spec ──────────────→ session 地圖 + 每棒的開場 prompt
      ↓
+shan-acceptance   S0，只讀 spec ──────→ 驗收測試（停用中）+ 驗收條件清單 + demo.md，人審後鎖定
+     ↓
 shan-implement    一棒一個視窗 ──────→ 綠燈 + commit + 自動審查
      ↓
 shan-code-review  fork 的乾淨 context ─→ 規範面 ∥ 需求面，並排回報
@@ -76,7 +78,8 @@ PG（程式專案）                                      handoff-in/
 | `shan-to-spec` | 把 SA 簽出的 requirements 與 SD 加上實作決策，綜合成 design + tasks。不改上游，疑義退回；上游釋出新 rev 時做修訂 | PG 收到 requirements 並審訊完，要寫設計與任務 |
 | `shan-spec-qa` | 對 spec 文件本身做品保；語意審查強制由不共享脈絡的獨立審查者執行。**需求模式**審 requirements 能不能交給 PG，**設計書模式**審 SD 是否忠於需求且不與 codebase 衝突，**完整模式**審整份 spec 並比對是否忠於 requirements 與 SD | requirements 準備簽出前；spec 初稿或修訂完，準備開工前 |
 | `shan-plan` | 把任務清單切成 session 邊界，產出地圖與每棒的開場 prompt | 任務數超過 3，要開始實作 |
-| `shan-implement` | 議定測試切入點 → 紅綠迴圈 → 驗證閘門 → 收尾交棒 → 自動審查。只做被指派的那一棒 | 動工一棒 |
+| `shan-acceptance` | 驗收棒（S0）：只讀 spec 與測試共用元件，在對外邊界寫驗收測試、跑紅燈檢查、加停用標記，產出 `acceptance.md` 與 `demo.md`；人審清單後 commit、自動審查、鎖定。實作期間 hook 鎖住驗收測試，只准刪停用標記；也處理驗收票裁決後的修訂 | 有 spec、有對外邊界的項目，實作開始前 |
+| `shan-implement` | 議定測試切入點 → 紅綠迴圈 → 驗證閘門 → 收尾交棒 → 自動審查。只做被指派的那一棒；有驗收清單時先解除本棒驗收測試的停用標記，讓它們轉綠 | 動工一棒 |
 | `shan-code-review` | 在 fork 出來的乾淨 context 平行 spawn 兩個面向審查 agent，並排回報、不跨面向重排、**只回報不動手** | 一棒 commit 之後（自動），或另開視窗做第 2 輪／最終把關 |
 | `shan-humanize` | 不在主流程上的輔助工具：依 26 項 AI 寫作痕跡清單改寫文字，保留事實與原意；格式契約與使用者範本優先於清單，程式碼、表格識別字、交接區塊不動，spec 目錄的檔案只列改前／改後不寫回 | 分析書、SD 草稿、PR 說明或文章讀起來太像 AI，要交付或發布前 |
 
