@@ -124,13 +124,20 @@ cmd_run() {
 cmd_check() {
   [ $# -ge 1 ] || usage
   local stamp=$1; shift
-  local commit=HEAD allows=()
+  local commit=HEAD allows=() positional=()
   while [ $# -gt 0 ]; do
     case "$1" in
       --allow) [ $# -ge 2 ] || usage; allows+=("$2"); shift 2 ;;
-      *) commit=$1; shift ;;
+      *) positional+=("$1"); shift ;;
     esac
   done
+  # --allow 一次只吃一個路徑；寫成 --allow a b 時 b 會落到這裡，被當成 commit
+  local allow_hint="放行多個路徑時，每個路徑各帶一次 --allow（例：--allow a.md --allow b.md）"
+  if [ ${#positional[@]} -gt 1 ]; then
+    echo "verify-stamp：多出的參數 ${positional[*]}——commit 只能給一個。$allow_hint" >&2
+    exit 2
+  fi
+  [ ${#positional[@]} -eq 1 ] && commit=${positional[0]}
 
   if [ ! -f "$stamp" ]; then
     echo "不符：找不到印記 $stamp"
@@ -143,7 +150,10 @@ cmd_check() {
   tree=$(json_get "$stamp" tree)
   valid=$(json_get "$stamp" valid)
   code=$(json_get "$stamp" exit_code)
-  ctree=$(git rev-parse --verify -q "$commit^{tree}") || { echo "verify-stamp：解不開 $commit" >&2; exit 2; }
+  ctree=$(git rev-parse --verify -q "$commit^{tree}") || {
+    echo "verify-stamp：解不開 commit「$commit」。若它是要放行的路徑：$allow_hint" >&2
+    exit 2
+  }
 
   [ "$valid" = "true" ] || { echo "不符：印記已作廢（$(json_get "$stamp" invalid_reason)）"; status=1; }
   [ "$code" = "0" ] || { echo "不符：驗證結束代碼為 $code"; status=1; }
