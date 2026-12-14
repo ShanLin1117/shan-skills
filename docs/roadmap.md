@@ -49,7 +49,7 @@
 - [x] 計畫項目格式：本階段只定風險等級，寫在計畫項目上；驗收條件清單位置留到階段 3（決定 2-4）
 - [x] 設計定案：config 維持 v2、新節選填；觸發路徑 glob 放 `guard.yaml`；本階段就接上審查輪數與升級偵測；tasks 回指驗收測試延到階段 3（決定 2-5～2-8）
 - [x] design 三層（`docs/design-layers.md`、shan-to-spec、格式預設）
-- [ ] spec-qa 檢查第 3 層內容
+- [x] spec-qa 檢查第 3 層內容（閘門 1b）
 - [ ] config 樣板：A 節計畫檔、J 節決策委派、K 節風險分級；guard 樣板 `risk_high_paths`
 - [ ] `scripts/risk-check.sh` 與測試
 - [ ] shan-implement：依風險決定第 2 輪、commit 後偵測升級
