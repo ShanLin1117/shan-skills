@@ -51,7 +51,7 @@
 - [x] design 三層（`docs/design-layers.md`、shan-to-spec、格式預設）
 - [x] spec-qa 檢查第 3 層內容（閘門 1b）
 - [x] config 樣板：A 節計畫檔、J 節決策委派、K 節風險分級；guard 樣板 `risk_high_paths`；shan-setup 會問
-- [ ] `scripts/risk-check.sh` 與測試
+- [x] `scripts/risk-check.sh` 與 14 個測試
 - [ ] shan-implement：依風險決定第 2 輪、commit 後偵測升級
 - [ ] ai-nexus 實跑
 
