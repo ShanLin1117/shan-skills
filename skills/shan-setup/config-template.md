@@ -25,7 +25,7 @@
 - **Spec 檔案**：`<例：requirements.md / design.md / tasks.md>`
 - **格式契約**：`<指向專案內的契約檔，例：docs/specs/SPEC-FORMAT.md>`
 - **寫入方式**：skill 一律先寫草稿到草稿區，經使用者核可後才進 Spec 目錄
-- **計畫檔**（選填）：`<例：docs/plan.md；或「不適用」>`——計畫項目（一個可交付的工作單位，有沒有開 spec 都算）所在的檔案。每個項目底下一行風險，由人在開工時點頭：高寫 `風險：高（觸發：<K 節類別>）`，中、低寫 `風險：中（理由：<為什麼不是高，一句話>）`；skill 從這裡讀項目的風險等級。沒有計畫檔或項目沒寫風險時，一律當「中」
+- **計畫檔**（選填）：`<例：docs/plan.md；或「不適用」>`——計畫項目（一個可交付的工作單位，有沒有開 spec 都算）所在的檔案。每個項目底下一行風險，由人在開工時點頭：高寫 `風險：高（觸發：<K 節類別>）`，中、低寫 `風險：中（理由：<為什麼不是高，一句話>）`；skill 從這裡讀項目的風險等級。沒有計畫檔或項目沒寫風險時，一律當「中」。項目的完成標準要用指令或 grep 證明時，**寫出指令與預期結果**（例：`git grep -n "Long.parseLong" -- src/main/java/**/web/` → 無輸出），不要只寫「以 grep 確認」；有 spec 的項目改寫在驗收清單
 - **交接物**（團隊流程才需要；沒用到的寫「不適用」，skill 看這裡決定要不要走那一段）：
   - **需求分析書**：命名 `<例：<功能名稱>_SA>`；格式契約 `<例：docs/specs/SA-FORMAT.md>`；docx 對應檔 `<例：docs/specs/docx-mapping-SA.json>`
   - **系統設計書（SD）**：`有` | `無`（**不分輪廓都要填**；欄位缺漏時 skill 視為「無」）；命名 `<例：<功能名稱>_SD>`；格式契約 `<例：docs/specs/SD-FORMAT.md>`；docx 對應檔 `<例：docs/specs/docx-mapping-SD.json>`
@@ -34,6 +34,7 @@
   - `<例：docs/specs/**/requirements.md、design.md — 已核可的規格>`
   - `<例：db/migration/V*.sql — 已套用的 migration>`
   - 例外（可寫）：`<例：docs/specs/**/tasks.md — 勾選任務>`
+  - 例外（可寫）：`<例：docs/specs/**/acceptance.md、demo.md — 驗收棒產出；鎖定改由清單本身的「鎖定：是」控制>`
 
 ## B. 領域文件讀取順序
 
@@ -82,6 +83,7 @@ agent 自己查，不要拿去問使用者。
 - **選擇原則**：`<例：能用切片測試就用；碰 DB 一律繼承 BaseIntegrationTest；不用 @DataJpaTest>`
 - **測試命名**：`<例：@DisplayName("Req 2.3: WHEN ... THEN ...")，前綴回指驗收條件>`
 - **外部服務不可用時**：`<例：Docker 失連即停下告知使用者，禁止跳過整合測試——本專案無 H2 fallback>`
+- **驗收測試**（選填，用驗收先行時填）：`<例：放 src/test/java/<模組>/，類別名 <功能>AcceptanceIT，@DisplayName 以「A<N> Req X.Y:」開頭；單跑 ./mvnw verify -Dit.test=<類別>；停用標記 @org.junit.jupiter.api.Disabled("acceptance-pending <slug> A<N>")>`——shan-acceptance 寫驗收測試與紅燈檢查、shan-implement 解除停用時照這裡。沒填就用格式契約的預設
 
 ## F. 任務切法
 

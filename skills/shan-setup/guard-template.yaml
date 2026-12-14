@@ -36,6 +36,12 @@ risk_high_paths:
   - "<例：src/main/resources/db/migration/**>"   # migration
   - "<例：src/main/java/**/security/**>"          # 權限、認證
 
+# 驗收條件清單（acceptance.md）的位置 glob。清單寫「鎖定：是」時，hook 拒絕改清單本身與它「## 鎖定檔案」列出的驗收測試，
+# 唯一放行的是用 Edit 刪除含 acceptance-pending 的整行停用標記（實作棒解除自己任務的驗收測試）。allowed_paths 解不開這個鎖。
+# 解鎖由使用者用編輯器把清單那一行改成「鎖定：否（票 NN）」。不用驗收先行的專案刪掉這一段。
+acceptance_manifests:
+  - "<例：docs/specs/*/acceptance.md>"
+
 # PreToolUse 對 Bash 與 PowerShell 的檢查，只看含 git 的指令。
 git:
   default_branch: "<例：master>"

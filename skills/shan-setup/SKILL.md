@@ -100,7 +100,7 @@ disable-model-invocation: true
 | **B. 領域文件讀取順序** | 哪些是「每棒必讀」、哪些是「依主題選讀」——流程性規範一律必讀 |
 | **C. 事實查核對照表** | 幾乎不用問，探索就能填 |
 | **D. 技術棧與指令** | 有多套建置路徑（本機 vs 容器）時，確認預設走哪條；**「實跑驗證」一定要問**——把改動真的跑起來看一次的最小做法（啟動指令加一個可觀察的動作），沒有就寫「不適用：<理由>」 |
-| **E. 測試慣例** | 測試要外部服務才能跑時，確認「服務不在」的處置（停下來問？降級？） |
+| **E. 測試慣例** | 測試要外部服務才能跑時，確認「服務不在」的處置（停下來問？降級？）；要用驗收先行（`pg` 輪廓、有 spec 的項目）時，確認「驗收測試」的位置與命名、單跑一個測試類別的指令、停用標記的寫法——標記要自成一行、刪掉就能編譯，並同步在 `guard.yaml` 填 `acceptance_manifests`（spec 目錄下的 `acceptance.md` glob） |
 | **F. 任務切法** | 一定要問，見下 |
 | **G. Commit 慣例** | `git log` 格式不一致時；**三個政策欄位一定要問**，見下 |
 | **H. 專案硬護欄** | 找到 MUST / MUST NOT 條款時，確認哪幾條要進 config |
@@ -198,7 +198,7 @@ disable-model-invocation: true
 把草稿給使用者看過再寫。`sa` 輪廓或**非 git repo** 的 `guard.yaml` 只填 `protected_paths`，`git` 區段留空或省略、`protected_existing_paths` 只留 `.shan/` 那兩條（hook 讀不到 git 區段的值就不攔，不會誤擋）。
 
 1. **`.shan/config.md`**：用 [config-template.md](./config-template.md) 當骨架，第一行必須是 `<!-- shan-config: v2 -->`
-2. **`.shan/guard.yaml`**：用 [guard-template.yaml](./guard-template.yaml) 當骨架，填 A 節的受保護路徑、G 節的 git 政策與 K 節的 `risk_high_paths`（K 節不開就刪掉這一段）。**寫完立刻生效**——hook 每次工具呼叫都會讀它，不需要重開 session
+2. **`.shan/guard.yaml`**：用 [guard-template.yaml](./guard-template.yaml) 當骨架，填 A 節的受保護路徑、G 節的 git 政策、K 節的 `risk_high_paths`（K 節不開就刪掉這一段）與 E 節驗收測試對應的 `acceptance_manifests`（不用驗收先行就刪掉這一段；spec 目錄受保護時，`acceptance.md`、`demo.md` 要列進 `allowed_paths`）。**寫完立刻生效**——hook 每次工具呼叫都會讀它，不需要重開 session
 
 兩份都**要進版控**——它們是專案知識，對同事和未來的 session 都有用。已存在時就地更新，不要蓋掉使用者的手改。
 

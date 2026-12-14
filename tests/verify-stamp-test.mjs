@@ -85,6 +85,10 @@ r = sh("check", stamp("s5"), "--allow", "docs/**");
 expect("驗證後改了程式碼，即使有放行也不符", r.status === 1 && r.stdout.includes("a.txt"), show(r));
 r = sh("check", stamp("s5"), "--allow", "docs/**", "HEAD~1");
 expect("指定 commit 比對（HEAD~1 相符）", r.status === 0, show(r));
+r = sh("check", stamp("s5"), "--allow", "docs/**", "a.md", "b.md");
+expect("--allow 後面跟多個路徑：結束代碼 2 並提示每個路徑各帶一次", r.status === 2 && r.stderr.includes("各帶一次 --allow"), show(r));
+r = sh("check", stamp("s5"), "--allow", "docs/**", "docs/tasks.md");
+expect("--allow 後多出的單一路徑被當 commit：解不開時提示各帶一次", r.status === 2 && r.stderr.includes("各帶一次 --allow"), show(r));
 
 // 6. 未追蹤檔只提醒，不影響相符
 writeFileSync(path.join(SB, "notes.md"), "使用者自己的筆記\n");

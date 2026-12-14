@@ -14,6 +14,7 @@
 | `/shan-skills:shan-spec-qa` | spec 草稿 | 修訂後的 spec + `qa-report.md`（+ `issues/`） | 任何視窗，它自己 spawn 冷 subagent |
 | **你手動把 spec 搬進正式目錄** | | | 人工核可閘門；hook 擋住 skill 寫入 |
 | `/shan-skills:shan-plan` | spec + `qa-report.md` + `findings.md` + 未 resolved 的票 | `session-map.md` + 開場 prompt | 新視窗 |
+| `/shan-skills:shan-acceptance` | spec + 測試共用元件（不讀正式程式碼） | 停用中的驗收測試 + `acceptance.md` + `demo.md` + `tasks.md` 的 `_Acceptance:`，人審清單後鎖定 | S0，全新視窗 |
 | `/shan-skills:shan-implement` | 一棒 | 綠燈 + commit + 自動審查 + 交接檔 | **每棒一個全新視窗** |
 | `/shan-skills:shan-code-review` | commit 後的 diff | 兩個面向報告 + 「呼叫端待辦」 | **自動 fork，不看呼叫端對話** |
 
@@ -167,6 +168,8 @@ S2  折扣併入金額計算鏈 + 測試                  依賴 S1
 S3  結帳 API 帶入優惠券 + 稽核                 依賴 S1；與 S2 無依賴 → 同屬前沿
 ```
 
+有 spec 的項目，第一棒固定是驗收棒 **S0**（`shan-acceptance`）：只讀 spec 與測試共用元件寫驗收測試、跑紅燈檢查、加停用標記，產出驗收條件清單 `acceptance.md` 與 `demo.md`，你審過清單才 commit，審查後鎖定。之後實作棒只能刪掉自己任務的停用標記，讓那幾條驗收轉綠；覺得驗收寫錯就開驗收票。沒有對外邊界的項目（純重構、設定類）不開 S0。
+
 然後問**三個具體問題**（粒度、阻塞關係、該合併或再拆的），不是「這樣 OK 嗎」。
 
 產出 `session-map.md`，尾端有 `## 修訂記錄`，以及可複製的開場 prompt：
@@ -224,8 +227,10 @@ Req 3.1 ✅   Req 3.2 🔴 「券在下單與付款之間過期」的邊界沒�
 需要第 2 輪就另開視窗：
 
 ```
-/shan-skills:shan-code-review checkout-coupon S1 <第 1 輪的修正 commit>
+/shan-skills:shan-code-review checkout-coupon S1 <定點>
 ```
+
+定點：第 1 輪有修正 commit，用第 1 輪審到的 HEAD（修正前的最後一個 commit，不是修正 commit）；第 1 輪沒有修正，用本棒起點。弄錯範圍會是空的。`shan-implement` 交接時會給整行指令。
 
 ---
 
@@ -265,7 +270,7 @@ grill.md D4 → 設計文件 D4 → Req 4.1 → 測試的 Req 4.1 前綴 → com
 
 **審查者從不動手，呼叫端動手。** 原則是「在審查的視窗裡改，不要把意見貼回實作視窗」，理由有三：轉述必失真、貼回去會觸發辯護、審查者當下最清楚該改什麼。審查者以 fork 執行，這個原則落在兩種呼叫端：
 
-- **手動輪**：你另開的那個視窗就是呼叫端，它是乾淨的，直接處置
+- **手動輪**：你另開的那個視窗就是呼叫端，它是乾淨的，直接處置——報告回來後**由這個視窗接著做完「呼叫端待辦」**，包括寫 `review-S<X>.md`、同步地圖，不必把報告貼回實作視窗
 - **自動輪**：呼叫端是作者。它先**原文完整轉述**（摘要權在你不在它），然後 🔴 逐條查證、成立就修、不成立列「有異議」；🟡 等你裁決。修正在提請 follow-up commit 時攤開給你看，commit 閘門仍在你手上
 
 這個政策的理由：🔴 有具體失敗情境可查證，不必每棒多等一次來回；🟡 天然偏向「增加」，交給人。
@@ -274,7 +279,7 @@ grill.md D4 → 設計文件 D4 → Req 4.1 → 測試的 Req 4.1 前綴 → com
 
 ### 多輪怎麼接
 
-**每一輪都開全新視窗**，但帶一份累積的 `review-S<X>.md`。第 2 輪的開場 prompt 帶 slug、棒次、上一輪的修正 commit，skill 自己讀記錄檔判定輪次。這樣同時解掉三件事：**視窗仍然乾淨**、**不重複報你已裁決的東西**、**上一輪的修正本身進入審查範圍**。
+**每一輪都開全新視窗**，但帶一份累積的 `review-S<X>.md`。第 2 輪的開場 prompt 帶 slug、棒次、定點（上一輪審到的 HEAD；上一輪沒有修正就用本棒起點），skill 自己讀記錄檔判定輪次。這樣同時解掉三件事：**視窗仍然乾淨**、**不重複報你已裁決的東西**、**上一輪的修正本身進入審查範圍**。
 
 ### 怎麼避免越審越肥
 

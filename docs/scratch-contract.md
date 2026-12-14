@@ -25,6 +25,7 @@
 | `auto-decisions.md` | 使用者（commit 閘門）、shan-decision-advisor、後續棒次 | 只追加 | 全案 |
 | `verify-S<X>.json`、`verify-S<X>.log` | shan-implement（commit 後比對）、shan-code-review（比對；沒附驗證結果時以它代替）、使用者 | 由 `scripts/verify-stamp.sh` 產生，不手寫；重跑時舊檔自動改名為 `verify-S<X>.<舊 tree 前 8 碼>.json／.log` 保留 | 該棒收斂後保留作證據 |
 | `verify-S<X>.full.log` | 審查者、使用者 | 被包的驗證指令另有完整 log 時，由 shan-implement 在驗證結束後複製 | 同上 |
+| `acceptance-red.log` | 使用者、審查者、shan-acceptance（修訂時） | 由 shan-acceptance 的紅燈檢查產生，每次紅燈檢查覆寫 | 驗收棒收斂後保留作證據 |
 
 誰可以寫哪個檔，只看文末的「誰可以寫什麼」。
 
@@ -214,7 +215,7 @@ Blocked by: —
 Spec 任務: 任務 1.3（S2）
 
 > ⚠ 本票是 <spec 文字問題 / 設計矛盾 / 需求缺漏>，不是程式碼缺陷。
-> **不得由 agent 直接修改 spec 目錄。**
+> **不得由 agent 直接修改 spec 目錄**（例外：項目最後一棒、使用者點頭後照下方「spec 修訂文字」同步）。
 
 ## 矛盾在哪 / 缺口在哪
 <引用 spec 原文，附行號>
@@ -225,6 +226,9 @@ Spec 任務: 任務 1.3（S2）
 ## 需要人做的事
 <兩案併陳 + 推薦立場>
 
+## spec 修訂文字
+<選填：裁決後要改 spec 才寫。檔案、哪一節（D／Req 編號）、原文、改成什麼，寫到可以照抄。項目最後一棒照這段同步>
+
 ## Comments
 
 - YYYY-MM-DD：<誰、說了什麼>
@@ -234,8 +238,10 @@ Spec 任務: 任務 1.3（S2）
 
 - `open`：發現了，還沒整理成可裁決的形式
 - `ready-for-human`：兩案併陳完成，等使用者拍板
-- `resolved`：使用者裁決並落地（spec 已改，或明確決定不改）。在 `## Comments` 記錄裁決
-- `decided-by-advisor`（只在 config J 節開啟決策委派時）：決策顧問判定可照做、已照推薦實作，等有權改 spec 的人同步文字後改 `resolved`；不擋後續棒次
+- `resolved`：使用者裁決並落地（spec 已改，或明確決定不改）。在 `## Comments` 記錄裁決；有 `## spec 修訂文字` 的票，由同步的那一棒在 Comments 記下同步 commit 後改
+- `decided-by-advisor`（只在 config J 節開啟決策委派時）：決策顧問判定可照做、已照推薦實作，等項目最後一棒照 `## spec 修訂文字` 同步後改 `resolved`；不擋後續棒次
+
+**驗收票**：實作棒認為驗收測試有錯（斷言與 spec 不符、預期值錯、測試越過了對外邊界）時開的票，標題以「驗收：」開頭，`## 矛盾在哪` 寫 A 編號、測試方法與衝突的 spec 原文。驗收票**不得** `decided-by-advisor` 後由實作棒自己照做——驗收測試鎖著。裁決「驗收要改」之後，由使用者把 `acceptance.md` 的 `鎖定：是` 改成 `鎖定：否（票 NN）`，交給 `shan-acceptance` 修訂；裁決「驗收沒錯」就照驗收實作
 
 不論哪一套，skill 讀票時把「非 `resolved`」一律視為未結；但 `decided-by-advisor` 只是 spec 文字待同步，不擋後續棒次。
 
@@ -325,9 +331,12 @@ Spec 任務: 任務 1.3（S2）
 | shan-to-spec | `spec-draft/`、`req-questions.md`（只追加新疑義）、`issues/` | 其餘（讀 `handoff-in/`、`grill.md`、`findings.md`）；**不得改動 `requirements.md` 與 SD 的內容** |
 | shan-spec-qa | `qa-report.md`、`spec-draft/`（修訂 design / tasks；需求模式下修訂 requirements）、`issues/`、`findings.md`、`req-questions.md`（只追加新疑義） | `session-map.md`、`review-*`；完整模式下不得改 `requirements.md` 與 SD |
 | shan-plan | `session-map.md` | 其餘（讀 `qa-report.md`、`findings.md`、`issues/`） |
+| shan-acceptance | `findings.md`、`issues/`、`session-map.md`（本體與修訂記錄）、`review-S0.md`、`acceptance-red.log`、`verify-S0.json` 與 `.log`（只經 `verify-stamp.sh`） | `grill.md`、`spec-draft/`、其他棒次的 `review-S<X>.md` |
 | shan-implement | `findings.md`、`issues/`、`session-map.md`（本體與修訂記錄）、`review-S<X>.md`、`auto-decisions.md`、`verify-S<X>.json` 與 `.log`（只經 `verify-stamp.sh`） | `grill.md`、`spec-draft/` |
 | shan-decision-advisor | **無**——只回報 | 全部 |
 | shan-code-review（fork 內） | **無**——只回報 | 全部 |
 | shan-code-review 的呼叫端 | `review-S<X>.md`、`findings.md`、`issues/`、`session-map.md`（本體與修訂記錄） | `grill.md`、`spec-draft/` |
 
-正式 spec 目錄不在此表內：**沒有任何 skill 可以寫**。由 harness 層的 hook 強制（見 `.shan/guard.yaml`）。
+正式 spec 目錄不在此表內：**除了下面的例外，沒有任何 skill 可以寫**。由 harness 層的 hook 強制（見 `.shan/guard.yaml`）。
+
+例外只有三處：`shan-implement` 勾選 `tasks.md`；`shan-implement` 在項目最後一棒、使用者點頭後，照票上 `## spec 修訂文字` 以獨立的 `docs(spec)` commit 同步；`shan-acceptance` 寫 `acceptance.md`、`demo.md` 與 `tasks.md` 的 `_Acceptance:` 行（以及使用者授權的 requirements 同步，見該 skill）。`acceptance.md` 寫「鎖定：是」之後，清單與它列出的驗收測試由 hook 鎖住，只有使用者能解鎖（見 `acceptance_manifests`）。

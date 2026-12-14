@@ -91,6 +91,12 @@ AI 開發速度已經超過人工逐一檢查的能力。人的工作要從「�
 | 1-1 | 適用範圍 | 先限定「有開 spec 的項目」，跑過一個里程碑再看要不要擴大 |
 | 1-2 | 實作期間用 hook 鎖住驗收測試 | 鎖；接受開票變多的代價 |
 | 1-3 | 「人審驗收條件清單」在自動模式也固定保留為閘門 | 保留 |
+| 1-4 | 驗收條件清單放哪（2026-12-14，階段 3 開工） | spec 目錄的 `acceptance.md`，與 `demo.md` 同目錄、進版控。清單編號 A1、A2…，每條對到 REQ 驗收條件與測試方法；tasks 每個任務加一行 `_Acceptance: A1, A3_` 回指（回應 2-8）。完成標準以指令或 grep 證明時：有 spec 的項目在清單寫「指令＋預期結果」一列；沒開 spec 的項目寫在計畫項目的完成標準（config A 節格式說明） |
+| 1-5 | 驗收棒的形式（2026-12-14） | 新 skill `shan-acceptance`。讀取範圍（只讀 spec 與測試共用元件、不讀正式程式碼）、產出、閘門都與實作相反，放進 shan-implement 會互相滲漏 |
+| 1-6 | 未實作的驗收測試（2026-12-14） | 紅燈檢查後，驗收棒在每個測試加一行停用標記（例 `@org.junit.jupiter.api.Disabled("acceptance-pending <slug> A3")`）再 commit，完整驗證才不會在中間幾棒失敗。實作棒只能刪掉自己任務的標記行：hook 檢查 Edit 內容，除了刪除含 `acceptance-pending` 的整行，一律拒絕。標記全部刪完＋完整驗證通過＝驗收全綠 |
+| 1-7 | 鎖定與解鎖（2026-12-14） | `acceptance.md` 有一行 `鎖定：是` 與「鎖定檔案」清單；`guard.yaml` 的 `acceptance_manifests` 指出清單位置，hook 據此鎖住清單本身與列出的測試檔。驗收棒進行中寫 `鎖定：否（驗收棒進行中）`，收尾才改成 `是`。開票裁決「驗收要改」後，由使用者用編輯器把那一行改成 `鎖定：否（票 NN）`，驗收棒修訂完再改回 `是` |
+| 1-8 | 驗收棒的審查（2026-12-14） | 地圖把驗收棒編為 S0，commit 後照一般棒跑 fork 的 shan-code-review 並寫 `review-S0.md`；需求面改看測試與 spec 是否一致、斷言強度、有沒有依賴正式程式碼 |
+| 1-9 | 階段 3 的 ai-nexus 實跑標的（2026-12-14） | 第 0 步項目多半沒有對外邊界；把 F1（`long` 型別網址參數接受全形數字）開成第 0 步項目並開小 spec 實跑：有 HTTP 邊界、規模小、現況回 200 所以紅燈檢查有意義 |
 
 下一個里程碑要觀察：測試假綠次數、驗收棒開票次數（驗收寫錯 vs 實作想改驗收）、紅燈檢查抓到幾個先綠的測試。
 
@@ -381,6 +387,7 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 | 2026-12-12 | 審查強化（Antigravity 建議） | 採第 4h 節：修三個審查缺陷、高風險加第三軸與 Spring Boot 審查包、golden diffs 評測、Gate 補累積 🟡 | 三個缺陷查證成立；M1 的 🔴 集中在第三軸的範圍；目前沒有測審查強度 |
 | 2026-12-12 | 實跑標的與排程 | 每階段的 ai-nexus 實跑用 M2 第 0 步項目；整體順序為工作流階段 1～5 → 瘦身 plan.md → M2 開發 | 使用者要先把流程做完再開發；第 0 步本來就排在功能開發之前 |
 | 2026-12-14 | 計畫項目格式 | 採 2-4：階段 2 只定風險等級，寫在計畫項目上；驗收條件清單位置留到階段 3 | 三級分級適用所有項目，不少低風險項目不開 spec；驗收清單的形狀要等驗收棒設計才清楚 |
+| 2026-12-14 | 驗收先行的實作細節 | 採 1-4～1-9：清單放 spec 目錄 `acceptance.md`、新 skill `shan-acceptance`、停用標記＋只准刪標記、清單一行狀態控制鎖定、驗收棒編為 S0 並審查、實跑標的為 F1 | 中間棒次的驗證要能過、鎖定要只有人解得開、出題本身也要乾淨 context 把關 |
 
 ## 7. 新流程全貌（定案版）
 
@@ -483,10 +490,13 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 
 | 項目 | 檔案 | 來源 |
 |---|---|---|
-| 驗收棒：只讀 spec 與測試共用元件、寫驗收測試、紅燈檢查、驗收條件清單、`demo.md` | 新增 skill（暫名 `shan-acceptance`），或 `shan-implement` 的驗收模式 | 第 4 節、G-1 |
-| 地圖第一棒為驗收棒 | `skills/shan-plan/SKILL.md` | 第 4.1 節 |
-| 實作期間鎖住驗收測試；驗收有錯走開票 | guard 支援、`skills/shan-implement/SKILL.md` | 1-2 |
-| 需求面審查改為核對驗收測試與 spec 的一致性 | `skills/shan-code-review/references/intent-axis.md` | 第 4.1 節 |
+| 驗收棒：只讀 spec 與測試共用元件、寫驗收測試、紅燈檢查、停用標記、驗收條件清單、`demo.md`、`_Acceptance:` 回指 | 新增 `skills/shan-acceptance/SKILL.md`；清單與 `demo.md` 格式在 `skills/shan-setup/spec-format-default.md` | 第 4 節、G-1、1-4～1-6 |
+| 鎖定驗收測試：清單 `鎖定：是` 時拒絕改清單與測試，只放行刪除停用標記行 | `scripts/guard-protected-paths.sh`、`tests/guard-test.mjs`、guard 樣板 `acceptance_manifests` | 1-2、1-6、1-7 |
+| 地圖第一棒為驗收棒（S0） | `skills/shan-plan/SKILL.md` | 第 4.1 節、1-8 |
+| 實作棒：讀清單、刪自己任務的標記、勾選前驗收測試要綠、驗收有錯走開票 | `skills/shan-implement/SKILL.md`、`docs/scratch-contract.md` | 1-2、1-6 |
+| 需求面審查改為核對驗收測試與 spec；實作棒只准刪標記 | `skills/shan-code-review/SKILL.md`、`references/intent-axis.md` | 第 4.1 節、1-8 |
+| 完成標準以指令證明時寫出指令與預期結果 | `skills/shan-setup/config-template.md`（A 節計畫檔）、`skills/shan-implement/SKILL.md` | M2-00c 改善點 5、1-4 |
+| config E 節「驗收測試」欄位、shan-setup 會問 | `skills/shan-setup/config-template.md`、`SKILL.md`、`guard-template.yaml` | 1-4、1-7 |
 
 ### 階段 3b：審查第三軸（可與階段 2、3 並行）
 
@@ -546,6 +556,13 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 - 未追蹤的 `docs/discussions/DG-JWT-回覆*.md` 是使用者自己的檔，不要動、不要納入 commit。
 - config D 節仍缺「實跑驗證」欄，下一棒 `shan-implement` 會附上建議的一行請使用者貼上。
 
+**2026-12-14 補充（階段 3 完成後）**
+
+- shan-skills `feat/workflow-v3-phase3`（從 `master` 分出，階段 1、2 已合併）：階段 3 實作與依 M2-00d 實跑報告的修正，**push 前先問使用者**。進度與待辦以 `roadmap.md` 為準。
+- 本機另有未合併的 `feat/implement-model-invocation`（`209c0a9`，屬階段 5 範圍：讓 sub session 能自行呼叫 `shan-implement`）。**不要合併、不要刪除**，留給階段 5 決定。
+- ai-nexus `claude/m2-00d-fullwidth-id-0ae6c9`（9 個 commit，遠端 `d3b7cc9`），worktree `D:\nec\00_dev-projects\nec-ai\ai-nexus\.claude\worktrees\m2-00d-fullwidth-id-0ae6c9`；使用者已 push 並開好 → `main` 的 MR。驗收報告 `.scratch/m2-00d/phase3-validation.md`、鎖定探針 `.scratch/m2-00d/lock-probe.md`（在該 worktree）。
+- 實跑時 session 都在 worktree 裡：hook 原本以 `CLAUDE_PROJECT_DIR`（主 checkout）為專案根，worktree 的驗收鎖與預設分支檢查都失效，已修（`scripts/lib.sh`）。之後的實跑照常開 worktree 即可。
+
 **2026-12-14 補充（階段 2 完成後）**
 
 - shan-skills `feat/workflow-v3-phase2`（從 `feat/workflow-v3-phase1` 分出）：階段 2 實作與依 M2-00c 實跑報告的修正，**未 push**。進度與待辦以 `roadmap.md` 為準。
@@ -587,6 +604,6 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 ### 9.5 其他待處理
 
 - golden diffs 補較難的案例（現有案例基準就 8/8，量不出改善）
-- ai-nexus F1：`long` 型別的網址參數由 Spring 轉型，同樣接受全形數字，新規則抓不到（`.scratch/m2-00a/findings.md`），要不要另開項目由使用者決定
+- ai-nexus F1：`long` 型別網址參數的全形數字已由 M2-00d 處理（階段 3 實跑）；M2-00a 規則抓不到方法參考那一半，要不要另開項目由使用者決定
 - Antigravity 版：審查清單與階段 1 的修改，待主版本在 ai-nexus 實跑過再移植
 - `docs/coordinate-spec.md` 已過時，階段 5 依第 4d、4g 節改寫
