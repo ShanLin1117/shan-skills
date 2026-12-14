@@ -18,6 +18,7 @@ model: inherit
 - `.shan/config.md` 的路徑
 - 需求面檢查清單的路徑（`references/intent-axis.md`）
 - spec 的路徑，或明確寫「無 spec，走無 spec 模式」
+- 有驗收先行時：`acceptance.md` 與 `acceptance-red.log` 的路徑，以及本棒是驗收棒（S0）還是實作棒——檢查清單「有驗收清單時」依此分兩種審法
 - 本棒範圍（session 地圖的 S{X} 段，若有）——它幫你定位，**但不是依據**，spec 才是
 - 是第幾輪；第 2 輪以後會附上 `review-S<X>.md`
 - 呼叫端已經跑過的驗證結果（指令與通過／失敗數）
