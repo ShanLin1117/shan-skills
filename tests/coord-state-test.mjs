@@ -45,27 +45,30 @@ expect("還沒登記的項目，next 要求先 add-item", next().action === "add
 run("add-item", "--item", "M-01", "--bars", "S0,S1", "--slug", "feat-a", "--risk", "中");
 run("add-item", "--item", "M-02", "--bars", "S1", "--slug", "feat-b", "--risk", "低");
 
-// 2. 前置批次
+// 2. 前置批次：有 S0 的項目先派 S0，S0 完成才能 prepare；前置批次只能派 S0
 let n = next();
-expect("next 先要前置批次，列出兩個項目", n.action === "prepare" && n.items.length === 2, JSON.stringify(n));
-r = run("dispatch", "--item", "M-01", "--bar", "S0");
-expect("沒有 prepare 就不能派", r.status === 1, show(r));
-run("prepare", "--item", "M-01"); run("prepare", "--item", "M-02");
-n = next();
-expect("前置完成後 next 派 M-01 S0", n.action === "dispatch" && n.item === "M-01" && n.bar === "S0", JSON.stringify(n));
-
-// 3. 派工與回報
-r = run("dispatch", "--item", "M-01", "--bar", "S1");
-expect("前一棒沒完成不能派下一棒", r.status === 1, show(r));
+expect("前置批次 next 先派 M-01 S0", n.action === "dispatch" && n.item === "M-01" && n.bar === "S0", JSON.stringify(n));
+r = run("dispatch", "--item", "M-02", "--bar", "S1");
+expect("前置批次只能派 S0", r.status === 1 && /只能派 S0/.test(r.stderr), show(r));
+r = run("prepare", "--item", "M-01");
+expect("S0 沒完成不能 prepare", r.status === 1 && /S0/.test(r.stderr), show(r));
 run("dispatch", "--item", "M-01", "--bar", "S0", "--session", "local_x");
 n = next();
-expect("派出後 next 等回報", n.action === "wait-report" && n.bar === "S0", JSON.stringify(n));
+expect("S0 派出後 next 等回報", n.action === "wait-report" && n.bar === "S0", JSON.stringify(n));
+expect("S0 派出時項目仍在前置批次", state().items["M-01"].status === "planned");
+
+// 3. 派工與回報
 r = run("report", "--item", "M-01", "--bar", "S0", "--status", "done", "--commit", "abc1234");
 expect("done 沒附印記與審查就拒絕", r.status === 1 && /印記/.test(r.stderr), show(r));
 r = run("report", "--item", "M-01", "--bar", "S0", "--status", "done", "--commit", "abc1234", "--stamp", ".scratch/feat-a/verify-S0.json", "--review", ".scratch/feat-a/review-S0.md");
 expect("done 附齊 commit、印記、審查就收下", r.status === 0, show(r));
 r = run("report", "--item", "M-01", "--bar", "S0", "--status", "done", "--commit", "abc1234", "--stamp", "x", "--review", "y");
 expect("沒有派出的棒次不能重複回報", r.status === 1, show(r));
+n = next();
+expect("S0 完成後 next 要 prepare 兩個項目", n.action === "prepare" && n.items.length === 2, JSON.stringify(n));
+run("prepare", "--item", "M-01"); run("prepare", "--item", "M-02");
+r = run("dispatch", "--item", "M-01", "--bar", "S2");
+expect("沒有的棒次拒絕", r.status === 1, show(r));
 
 // 4. 失敗、風險只升不降
 run("dispatch", "--item", "M-01", "--bar", "S1");

@@ -9,7 +9,8 @@
 //   init      --range <項目,項目…> [--mode auto|manual]            建立狀態檔；已存在就拒絕
 //   add-item  --item <項目> --bars <S0,S1,…> [--slug <slug>] [--risk 高|中|低]
 //   set-item  --item <項目> [--slug <slug>] [--risk 高|中|低]      風險只升不降
-//   prepare   --item <項目>                                        前置批次完成（spec、風險、驗收清單都定了）
+//   prepare   --item <項目>                                        前置批次完成（spec、風險、驗收清單都定了；有 S0 的要 S0 完成）
+//   （前置批次期間只能派 S0：驗收棒的清單閘門由使用者在 S0 session 核可）
 //   dispatch  --item <項目> --bar <S?> [--session <id>]           派出一棒
 //   report    --item <項目> --bar <S?> --status done|failed|blocked
 //             [--commit <sha>] [--stamp <印記路徑>] [--review <review 檔>] [--risk 高|中|低]
@@ -98,8 +99,16 @@ function nextAction(st) {
   const order = st.range.filter((id) => st.items[id]);
   const missing = st.range.filter((id) => !st.items[id]);
   if (missing.length) return { action: "add-items", say: `範圍內還沒登記的項目：${missing.join("、")}，先 add-item` };
+  // 前置批次：spec 核可與風險分級先一次問完；有 S0（驗收棒）的項目在前置批次跑完 S0（清單閘門由使用者在 S0 session 核可）
   const unprepared = order.filter((id) => st.items[id].status === "planned");
-  if (unprepared.length) return { action: "prepare", items: unprepared, say: `前置批次：${unprepared.join("、")} 的 spec 核可、風險分級、驗收清單要先跟使用者一次問完，定了再 prepare` };
+  for (const id of unprepared) {
+    const s0 = st.items[id].barState.S0;
+    if (s0?.status === "dispatched") return { action: "wait-report", item: id, bar: "S0", say: `前置批次：${id} S0 已派出，等回報（清單閘門在該 session 由使用者核可）` };
+    if (s0 && ["failed", "blocked"].includes(s0.status)) return { action: "wait-human", item: id, bar: "S0", say: `前置批次：${id} S0 回報 ${s0.status}：${s0.reason || "（無原因）"}` };
+  }
+  const needS0 = unprepared.filter((id) => st.items[id].barState.S0?.status === "pending");
+  if (needS0.length) return { action: "dispatch", item: needS0[0], bar: "S0", items: needS0, say: `前置批次：先跟使用者一次問完 ${unprepared.join("、")} 的 spec 核可與風險分級，再派 ${needS0[0]} S0` };
+  if (unprepared.length) return { action: "prepare", items: unprepared, say: `前置批次：${unprepared.join("、")} 的 spec 核可、風險分級${order.some((id) => st.items[id].barState.S0) ? "、驗收清單" : ""}都定了就 prepare` };
   for (const id of order) {
     const it = st.items[id];
     if (it.status === "done") continue;
@@ -210,6 +219,8 @@ const cmds = {
     need(o, "item");
     const st = load(o), it = item(st, o.item);
     if (it.status !== "planned") die(1, `${o.item} 狀態是 ${it.status}，不是 planned`);
+    const s0 = it.barState.S0;
+    if (s0 && s0.status !== "done") die(1, `${o.item} 的 S0（驗收棒）還沒完成，驗收清單沒定不能結束前置批次`);
     it.status = "ready";
     log(st, { item: o.item, event: "prepare", note: "前置批次完成" });
     touch(st); save(o, st);
@@ -218,13 +229,13 @@ const cmds = {
     need(o, "item", "bar");
     const st = load(o), it = item(st, o.item), b = it.barState[o.bar];
     if (!b) die(1, `${o.item} 沒有棒次 ${o.bar}`);
-    if (it.status === "planned") die(1, `${o.item} 還沒完成前置批次（prepare）`);
+    if (it.status === "planned" && o.bar !== "S0") die(1, `${o.item} 還沒完成前置批次（prepare）；前置批次只能派 S0`);
     if (it.block?.blocking) die(1, `${o.item} 正在等使用者裁決（擋住）：${it.block.question}`);
     if (!["pending", "failed", "blocked"].includes(b.status)) die(1, `${o.item} ${o.bar} 狀態是 ${b.status}，不能再派`);
     const prevIdx = it.bars.indexOf(o.bar) - 1;
     if (prevIdx >= 0 && !BAR_FINAL.has(it.barState[it.bars[prevIdx]].status)) die(1, `前一棒 ${it.bars[prevIdx]} 還沒完成`);
     it.barState[o.bar] = { status: "dispatched", session: o.session || "", dispatchedAt: now() };
-    it.status = "in_progress";
+    if (it.status !== "planned") it.status = "in_progress";
     log(st, { item: o.item, bar: o.bar, event: "dispatch", note: o.session || "" });
     touch(st); save(o, st);
   },
