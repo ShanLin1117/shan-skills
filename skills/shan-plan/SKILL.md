@@ -27,6 +27,7 @@ disable-model-invocation: true
    - `issues/` 中 `Status` 非 `resolved` 的票 —— 被票擋住的任務要標出來
    - `session-map.md` 已存在時，**先讀它的 `## 修訂記錄`**，這次是更新而不是重切；已完成的棒次原樣保留
 5. **config D / E / F / H 節** —— 建置指令、測試慣例、切法、硬護欄
+6. **spec 目錄的 `acceptance.md`**（若有）—— `鎖定：是` 代表驗收棒（S0）已完成
 
 跳過已完成的任務，只對未完成的做計畫。
 
@@ -77,6 +78,14 @@ disable-model-invocation: true
 2. **一棒 = 一個完整切片** —— 從資料到介面到測試，做完可獨立驗證或 demo
 3. **前置重構先做** —— 「先讓改動變容易，再做那個容易的改動」。能讓後續切片變簡單的重構，排在最前面獨立一棒
 4. **風險隔離**（同上）
+
+### 第一棒：驗收棒（S0）
+
+有 spec 的項目，第一棒固定是**驗收棒 S0**（`shan-acceptance`）：只讀 spec 與測試共用元件，在對外邊界寫驗收測試、跑紅燈檢查、產出驗收條件清單與 `demo.md`，經使用者審清單後鎖定。它擋住所有實作棒——實作要追的題目得先定下來。
+
+- **判斷適不適用**：requirements 裡有沒有任何驗收條件能從對外邊界觀察（打 URL、看畫面、跑指令或 grep）。一條都沒有（純重構、log 遮蔽、設定類）→ 不開 S0，在地圖的 S0 列寫「不適用：<理由>」，Step 5 一併請使用者確認
+- S0 不含任何任務，不計入下面的規模上限；它的檢查點是「清單經使用者核可、驗收測試停用中且完整驗證通過、清單已鎖定」
+- spec 目錄已有 `鎖定：是` 的 `acceptance.md` → S0 標為已完成；看 `tasks.md` 的 `_Acceptance:`，切棒時讓每一棒的驗收測試能在該棒轉綠
 
 ### 共同的規模指引
 
@@ -147,14 +156,14 @@ disable-model-invocation: true
 <在整體 roadmap 的位置、會動到哪些既有流程、相容性要求>
 
 ### Session 切割地圖
-<表格：S1..Sn → 範圍 / 對應任務編號 / 前沿或阻塞關係 / 備註。高風險、需要外部服務、被 issues/ 擋住的棒次要標出來>
+<表格：S0..Sn → 範圍 / 對應任務編號 / 前沿或阻塞關係 / 備註。S0 是驗收棒（或「不適用：<理由>」），擋住所有實作棒。高風險、需要外部服務、被 issues/ 擋住的棒次要標出來>
 <紀律：做完綠燈 + commit 再開下一棒>
 
 ### 跨 session 硬性護欄（全程適用）
 <從 config H 節與本 spec 抽出「每一棒都適用」的護欄，逐條列出>
 
 ### 每棒開場固定動作
-**流程步驟一律依 shan-implement skill；本檔與 skill 衝突時以 skill 為準。** 這裡只記專案專屬的事：
+**流程步驟一律依 skill（S0 依 shan-acceptance，其餘依 shan-implement）；本檔與 skill 衝突時以 skill 為準。** 這裡只記專案專屬的事：
 - 分支名；上一棒必須已 commit，且前面每一棒都有 `review-S<X>.md`（缺的停下來問，見草稿區契約的不變量）
 - 必讀清單：config B 節「每棒必讀」、本檔共通背景 + 本棒細節 + 修訂記錄、`findings.md`、未 resolved 的票
 - 自動審查的呼叫參數：`<feature-slug> S{X} <本棒起點 commit>`；修正的 commit 政策（照抄 config G 節）
@@ -168,8 +177,10 @@ disable-model-invocation: true
 
 ## 二、各 Session 細節（只看自己負責那一棒）
 
+### S0 — 驗收棒
+- 要驗的需求範圍 / 預計的層（HTTP、畫面、指令）/ 測試共用元件與 prior art / 已知 design 缺口 / 檢查點
 ### S1 — <名稱>
-- 任務編號 / 層級 / 要讀的設計章節 / 預計異動範圍 / 風險 / 關鍵陷阱 / 檢查點
+- 任務編號 / 要轉綠的驗收編號（`_Acceptance:`，S0 完成後補）/ 層級 / 要讀的設計章節 / 預計異動範圍 / 風險 / 關鍵陷阱 / 檢查點
 ### S2 — ...
 
 ## 修訂記錄
@@ -181,6 +192,12 @@ disable-model-invocation: true
 
 寫完檔案後，**直接在回覆中列出**下列兩段供使用者複製（`<feature-slug>` 換成實際名稱，`{X}` / `N` 保留佔位）。
 
+> **⓪ 驗收棒 S0（全新視窗；S0 不適用就省略這段）**
+> ```
+> /shan-skills:shan-acceptance 先讀 <草稿區>/<feature-slug>/session-map.md 的「共通背景」「S0」細節與「修訂記錄」，再讀同目錄的 findings.md 與 issues/ 中未 resolved 的票，然後寫本項目的驗收測試。清單核可與 commit 前先讓我確認。
+> ```
+> `shan-acceptance` 會在 commit 後自動跑審查、收尾時鎖定驗收測試。S0 完成前不要開實作棒。
+>
 > **① 實作（每一棒開一個全新視窗）**
 > ```
 > /shan-skills:shan-implement 先讀 <草稿區>/<feature-slug>/session-map.md 的「共通背景」「S{X}」細節與「修訂記錄」，再讀同目錄的 findings.md 與 issues/ 中未 resolved 的票，然後依該棒範圍（任務 N）實作。做完跑該棒檢查點，綠燈後勾選對應任務，commit 前先讓我確認。
