@@ -1,6 +1,6 @@
 # AI 開發工作流檢討（討論紀錄）
 
-> 狀態：**全部主題已定案（2026-12-12），含第 4h 節 Antigravity 的 code review 建議**。實作進度：階段 0 已完成並在 ai-nexus 實跑（M2-00a）；階段 1 已實作、尚未實跑；其餘階段未開始，見第 8 節。新流程全貌見第 7 節，實作藍圖見第 8 節。換 session 時，新 session 讀本檔即可接手，不必翻對話紀錄。
+> 狀態：**全部主題已定案（2026-12-12），含第 4h 節 Antigravity 的 code review 建議**。**接手請先讀第 9 節「交接」。**實作進度：階段 0 已完成並在 ai-nexus 實跑（M2-00a）；階段 1 已實作、尚未實跑；其餘階段未開始，見第 8 節。新流程全貌見第 7 節，實作藍圖見第 8 節。換 session 時，新 session 讀本檔即可接手，不必翻對話紀錄。
 > 起始日期：2026-12-12。觸發點：ai-nexus（原 ai-steward）M1 里程碑收尾。
 > 與 `docs/coordinate-spec.md` 的關係：本檔討論整體流程；定案後再回頭修改 coordinate-spec 與各 skill。
 
@@ -516,3 +516,56 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 ### 之後
 
 - Antigravity 版：Claude Code 版改完並在 ai-nexus 跑過一次後再移植（第 4h 節）。
+
+## 9. 交接：目前進度與下一步（2026-12-14 更新）
+
+新 session 接手時先讀本節，再依需要回頭看第 6～8 節。
+
+### 9.1 現況
+
+**shan-skills**（GitHub）
+
+- 本機在 `feat/workflow-v3-phase1`，已 push。相對 `master` 有 9 個 commit：實跑改善點 5 個（`b592cf0`～`343936f`）、階段 1 設計草案 `bcd4b45`、階段 1 實作 3 個（`e5276d9`、`663e003`、`86adfcd`）。**PR 尚未合併**（PR #11 只含階段 0 本體，已合併）。
+- `~/.claude/skills/shan-skills` 是指向本 repo 工作樹的 junction：ai-nexus 讀到的就是目前 checkout 的分支。合併前不要隨意切分支。
+- 測試：`node tests/guard-test.mjs`、`node tests/verify-stamp-test.mjs` 皆全部通過。
+
+**ai-nexus**（公司 GitLab，push 需要 VPN）
+
+- `feat/m2-00a-web-layer-rule`（`48b8ab6`、`a793583`、`e8320dd`）：M2 第 0 步第一項，web 層 ArchUnit 規則。**未 push、未開 MR。** plan.md 的「M2 第 0 步」段落只在這條分支上。
+- `chore/guard-deny-push`（`f00dc51`）：`.shan/guard.yaml` 新增 `deny_push: true`。**未 push、未開 MR。** 目前 checkout 在這條。
+- 兩條的 MR 資訊在實跑 session（`local_e40d4806-a1f7-4267-888d-d120cd13b6c1`）的回覆裡；`deny_push` 會擋 agent，push 要使用者在自己的終端機執行。
+- 未追蹤的 `docs/discussions/DG-JWT-回覆*.md` 是使用者自己的檔，不要動、不要納入 commit。
+- config D 節仍缺「實跑驗證」欄，下一棒 `shan-implement` 會附上建議的一行請使用者貼上。
+
+### 9.2 實作藍圖進度
+
+| 階段 | 狀態 |
+|---|---|
+| 0 小修正 | 完成，已在 ai-nexus 實跑（M2-00a）；實跑改善點已修 |
+| 1 驗證印記 | 已實作與測試；**尚未在 ai-nexus 實跑** |
+| 2 spec 層（design 三層、風險等級、config 風險觸發條件） | 未開始。**待決**：計畫項目格式（風險等級、驗收條件位置）是否在本階段定案，實際搬遷 plan.md 留到最後（第 9.4 節排程） |
+| 3 驗收先行 | 未開始 |
+| 3b 審查第三軸與 Spring Boot 審查包 | 未開始 |
+| 4 技術顧問升級 | 未開始 |
+| 5 協調者 | 未開始 |
+
+### 9.3 建議的下一步（依序）
+
+1. **ai-nexus：push 兩條分支並開 MR**，先合併 `chore/guard-deny-push`，再合併 `feat/m2-00a-web-layer-rule`（M2 第 0 步的段落要進 main，下一個第 0 步項目才有地方加）。
+2. **shan-skills：開 `feat/workflow-v3-phase1` → `master` 的 PR 並合併**（PR 資訊見對話紀錄或依本節自擬）。
+3. **階段 1 的 ai-nexus 實跑**：在 ai-nexus 開新 session，挑 M2 第 0 步的下一項（候選：M2-00a 階段曾提出的 C2「時區只能來自 `TaipeiTime`」，或 `review-patterns.md` 其他能寫成機器檢查的模式），跑一棒並確認：印記包住 `verify-remote.ps1` 與備援 `verify-queue.ps1`、commit 後 `check` 相符、`--allow` 只放行勾選與進度文件、fork 有自行比對印記。報告比照 `.scratch/m2-00a/phase0-validation.md` 寫一份。
+4. **順手做第 2 輪定點演練**：在 `feat/m2-00a-web-layer-rule` 上另開乾淨視窗執行 `/shan-skills:shan-code-review m2-00a S1 a793583`，預期範圍 `a793583...e8320dd` 非空。
+5. 實跑沒問題後進**階段 2**，先決定計畫項目格式要不要在此階段定案。
+
+### 9.4 排程與約定（使用者決定）
+
+- 順序：shan-skills 階段 1～5 → 瘦身 ai-nexus 的 `docs/plan.md`（約 236KB，第 7 節進度紀錄占一半）→ 才開始 M2 功能開發。
+- 每個階段的 ai-nexus 實跑用 **M2 第 0 步的驗證基礎建設項目**，不用 M2 功能項目。
+- 每個階段完成後先在 ai-nexus 實跑，再進下一階段。
+
+### 9.5 其他待處理
+
+- golden diffs 補較難的案例（現有案例基準就 8/8，量不出改善）
+- ai-nexus F1：`long` 型別的網址參數由 Spring 轉型，同樣接受全形數字，新規則抓不到（`.scratch/m2-00a/findings.md`），要不要另開項目由使用者決定
+- Antigravity 版：審查清單與階段 1 的修改，待主版本在 ai-nexus 實跑過再移植
+- `docs/coordinate-spec.md` 已過時，階段 5 依第 4d、4g 節改寫
