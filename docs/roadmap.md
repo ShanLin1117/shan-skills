@@ -8,7 +8,7 @@
 
 **▶ 階段 2 進行中**（`feat/workflow-v3-phase2`，從 `feat/workflow-v3-phase1` 分出；階段 1 PR 仍待合併）
 
-下一步：設計階段 2 各項修改並與使用者確認做法 → 實作 → ai-nexus 實跑。
+下一步：依 2-5～2-8 實作各項 → ai-nexus 實跑。
 
 ## 最終目標
 
@@ -47,9 +47,12 @@
 ### 階段 2：spec 層與風險分級
 
 - [x] 計畫項目格式：本階段只定風險等級，寫在計畫項目上；驗收條件清單位置留到階段 3（決定 2-4）
+- [x] 設計定案：config 維持 v2、新節選填；觸發路徑 glob 放 `guard.yaml`；本階段就接上審查輪數與升級偵測；tasks 回指驗收測試延到階段 3（決定 2-5～2-8）
 - [ ] design 三層（shan-to-spec、格式預設）
 - [ ] spec-qa 檢查第 3 層內容
-- [ ] 風險等級欄位；config 樣板加風險觸發條件與 J 節
+- [ ] config 樣板：A 節計畫檔、J 節決策委派、K 節風險分級；guard 樣板 `risk_high_paths`
+- [ ] `scripts/risk-check.sh` 與測試
+- [ ] shan-implement：依風險決定第 2 輪、commit 後偵測升級
 - [ ] ai-nexus 實跑
 
 ### 階段 3：驗收先行
