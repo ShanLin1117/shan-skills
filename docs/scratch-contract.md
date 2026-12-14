@@ -4,6 +4,8 @@
 
 路徑：`<草稿區>/<feature-slug>/`。草稿區由 `.shan/config.md` A 節指定，**必須**已在 `.gitignore` 內；沒有 config 時預設 `.scratch/`。
 
+**每個 checkout 各有一份草稿區。** 在 git worktree 裡工作時，草稿區是該 worktree 底下的那一份，不是主 checkout 的；不要從 worktree 寫進主 checkout 的草稿區（harness 會擋，也可能弄髒使用者正在用的工作目錄）。需要把產物放到主 checkout 時（例如驗收報告），在交接裡寫明來源路徑，由使用者或協調者在收尾時複製。交接時一併寫出所在的資料夾（`git rev-parse --show-toplevel`），接手的人才知道要去哪一份草稿區找。
+
 ---
 
 ## 檔案總表
@@ -21,7 +23,8 @@
 | `issues/NN-<slug>.md` | 使用者、後續棒次、shan-plan、shan-decision-advisor | 一票一檔；`Status:` 可改；`## Comments` 只追加 | 至 `resolved` |
 | `review-S<X>.md` | 下一輪審查、shan-implement（開場與收尾檢查漏審）、shan-decision-advisor | 每輪追加 | 該棒收斂後凍結 |
 | `auto-decisions.md` | 使用者（commit 閘門）、shan-decision-advisor、後續棒次 | 只追加 | 全案 |
-| `verify-S<X>.json`、`verify-S<X>.log` | shan-implement（commit 後比對）、shan-code-review（比對）、使用者 | 每次驗證覆寫（由 `scripts/verify-stamp.sh` 產生，不手寫） | 該棒收斂後保留作證據 |
+| `verify-S<X>.json`、`verify-S<X>.log` | shan-implement（commit 後比對）、shan-code-review（比對；沒附驗證結果時以它代替）、使用者 | 由 `scripts/verify-stamp.sh` 產生，不手寫；重跑時舊檔自動改名為 `verify-S<X>.<舊 tree 前 8 碼>.json／.log` 保留 | 該棒收斂後保留作證據 |
+| `verify-S<X>.full.log` | 審查者、使用者 | 被包的驗證指令另有完整 log 時，由 shan-implement 在驗證結束後複製 | 同上 |
 
 誰可以寫哪個檔，只看文末的「誰可以寫什麼」。
 
@@ -301,7 +304,7 @@ Spec 任務: 任務 1.3（S2）
 - `valid`、`invalid_reason`：驗證期間 index 變動或追蹤中的檔案被改時為 `false`
 - `untracked_count`、`untracked`：參與了驗證、但不在 index 的未追蹤檔
 
-比對用 `verify-stamp.sh check <印記> [--allow <glob>]… [commit]`：commit 的 tree 與 `tree` 相同（差異只在 `--allow` 放行的路徑也算）、`exit_code` 為 0、`valid` 為 `true`，才算相符。同一棒重跑驗證就覆寫；審查與交接引用的永遠是最後一次。
+比對用 `verify-stamp.sh check <印記> [--allow <glob>]… [commit]`：commit 的 tree 與 `tree` 相同（差異只在 `--allow` 放行的路徑也算）、`exit_code` 為 0、`valid` 為 `true`，才算相符。同一棒重跑驗證時，腳本先把舊印記與 log 改名為 `verify-S<X>.<舊 tree 前 8 碼>.json／.log` 保留，再寫新的；審查與交接引用的是最後一次，舊的留著讓前一輪的審查仍可比對。印記的 `.log` 只存被包指令的標準輸出；專案腳本另有完整 log 時，shan-implement 會把它複製成 `verify-S<X>.full.log`。
 
 ---
 
