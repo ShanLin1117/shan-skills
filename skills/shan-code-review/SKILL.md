@@ -106,7 +106,7 @@ git diff HEAD                        # 尚未 commit 的工作目錄異動
 
 **規範面 prompt 另加**：`<草稿區>/<slug>/findings.md`、`<草稿區>/<slug>/auto-decisions.md` 的路徑（存在時），以及 spec 的 design 路徑（若有）。給 design 只是讓規範面辨識「明文決定的寫法」，**不判範圍**——「有沒有超出 spec」由需求面判。
 
-**需求面 prompt 另加**：spec 路徑（或「無 spec，走無 spec 模式」）、session 地圖的 S{X} 段路徑（若有）。
+**需求面 prompt 另加**：spec 路徑（或「無 spec，走無 spec 模式」）、session 地圖的 S{X} 段路徑（若有）。spec 目錄有 `acceptance.md` 時，另加它與 `<草稿區>/<slug>/acceptance-red.log` 的路徑，並註明本棒是驗收棒（S0）還是實作棒——檢查清單「有驗收清單時」依這個分兩種審法。
 
 agent 本體已內建前置紀律（先形成預期再看 diff、追蹤被刪掉的東西、不硬挑毛病），不必重述。
 
