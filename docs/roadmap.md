@@ -2,17 +2,15 @@
 
 > 一頁看懂：**最終目標是什麼、做到哪一步、下一步是什麼**。每完成一項就在這裡打勾。
 > 詳細的決定與理由在 [workflow-discussion.md](./workflow-discussion.md)（第 6 節決策紀錄、第 8 節實作藍圖、第 9 節交接）。
-> 最後更新：2026-12-14（階段 3 完成，待 push 與合併）
+> 最後更新：2026-12-14（階段 3 已合併，階段 4 開工）
 
 ## 目前位置
 
-**▶ 階段 3 完成，待 push 與合併**（shan-skills `feat/workflow-v3-phase3`，從 `master` 分出；階段 1、2 已合併：PR #12、#13）
+**▶ 階段 4 進行中**（shan-skills `feat/workflow-v3-phase4`，從 `master` 分出；階段 1、2、3 已合併：PR #12、#13、#14）
 
-開工決定（2026-12-14，使用者）：驗收條件清單放 spec 目錄的 `acceptance.md`（與 `demo.md` 同目錄），tasks 以 `_Acceptance:` 回指清單編號；驗收棒做成新 skill `shan-acceptance`；ai-nexus 實跑標的是把 F1（`long` 型別網址參數接受全形數字）開成第 0 步項目並開小 spec。
+階段 3 回顧：M2-00d 實跑走完 spec → S0 → S1 → S2，驗收 114 案例全綠；鎖定探針揭露 worktree 裡 hook 專案根的錯誤，已修。依報告的裁決：實作中更正 spec 由項目最後一棒收尾同步；驗收測試可借用產生輸入的共用元件，列清單、不鎖。
 
-實跑結果（M2-00d）：spec → S0 → S1 → S2 走完，驗收 A1～A10 共 114 案例全綠，每棒兩輪審查 🔴 全數收斂；鎖定探針第 1 次被寫入，修 hook 後第 2 次擋下。依報告的裁決（2026-12-14，使用者）：實作中更正 spec 由項目最後一棒收尾同步；驗收測試可借用產生輸入的共用元件，列清單、不鎖。
-
-下一步：使用者同意後 push `feat/workflow-v3-phase3` 並開 PR、合併；之後階段 3b、4、5 的順序由使用者決定。
+下一步：階段 4 技術顧問升級——設計定案後改 `agents/shan-decision-advisor.md` 與 config J 節，再到 ai-nexus 實跑。
 
 ai-nexus 端待使用者處理：M2-00d 的 MR（`claude/m2-00d-fullwidth-id-0ae6c9` → `main`，遠端 `d3b7cc9`）待合併；config J 節補一行「改變完成標準的涵蓋對象或驗證判準一律交回」；`risk_high_paths` 的 `iam/**` 偏寬，依「寧寬勿漏」先不改，累積異議再調（M2-00d 的 S1 也因 `iam/**` 升為高風險）。
 
@@ -72,6 +70,7 @@ ai-nexus 端待使用者處理：M2-00d 的 MR（`claude/m2-00d-fullwidth-id-0ae
 - [x] 完成標準以指令或 grep 證明時，計畫項目要寫出指令與預期結果（M2-00c 報告改善點 5；有 spec 寫在清單「指令」列，沒寫就在確認任務時由使用者確認後補）
 - [x] ai-nexus 實跑（M2-00d：S0 鎖定於 `a03cffd`，S1 `bc4ac97`、S2 `70babf9`；驗收 114 案例全綠；S0 未讀正式程式碼；紅燈檢查抓到 2 件 requirements 與現況不一致；S1、S2 只刪自己的標記；報告 `.scratch/m2-00d/phase3-validation.md`）
 - [x] 依實跑報告修 skill（worktree 裡 hook 改以同 repo 的 worktree 為專案根，6 個測試；第 2 輪定點在沒有修正 commit 時改用本棒起點；手動輪由該視窗做完呼叫端待辦；項目最後一棒依票上修訂文字同步 spec；驗收可借用產生輸入的共用元件；紅燈檢查發現 requirements 不一致時的同步路徑與收尾回報；顧問裁決的 🟡 與修正 commit 一次核可；回報語言；`--allow` 多個路徑的錯誤提示）
+- [x] 合併 shan-skills PR（`feat/workflow-v3-phase3`，PR #14）
 
 ### 階段 3b：審查第三軸（可與 2、3 並行）
 
@@ -87,6 +86,8 @@ ai-nexus 端待使用者處理：M2-00d 的 MR（`claude/m2-00d-fullwidth-id-0ae
 
 - [ ] 去錨定、固定最強模型、「列出／只記錄」分級、四類交回
 - [ ] 盲測校準做法（每個里程碑約 5 則）
+- [ ] ai-nexus 實跑
+- [ ] 依實跑報告修 skill
 
 ### 階段 5：協調者
 
