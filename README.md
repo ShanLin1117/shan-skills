@@ -86,10 +86,12 @@ PG（程式專案）                                      handoff-in/
 
 ```
 harness 層   hooks/hooks.json + scripts/     受保護路徑、amend、push／force push、預設分支 commit 由 PreToolUse hook 拒絕；
-                                            verify-stamp.sh 以驗證印記證明 commit 的內容真的驗證過
+                                            verify-stamp.sh 以驗證印記證明 commit 的內容真的驗證過；
+                                            risk-check.sh 偵測項目 diff 碰到高風險路徑時自動升級
 agent 層     agents/shan-review-*.md         兩個唯讀審查 agent，只由 shan-code-review spawn
 skill 層     skills/shan-*/SKILL.md          流程與紀律
-契約層       .shan/config.md（專案事實）、.shan/guard.yaml（機器可讀護欄）、docs/scratch-contract.md（跨 session 狀態）
+契約層       .shan/config.md（專案事實）、.shan/guard.yaml（機器可讀護欄與高風險路徑）、docs/scratch-contract.md（跨 session 狀態）、
+             docs/design-layers.md（design 寫到多細）
 ```
 
 hook 讀的是專案的 `.shan/guard.yaml`。沒有這個檔的專案，hook 靜默放行；啟動前設 `SHAN_GUARD_OFF=1` 可整體停用。
@@ -144,10 +146,11 @@ harness 層有自動化測試：
 node tests/guard-test.mjs
 ```
 
-它在暫存目錄建一個沙盒 repo，對兩支 guard 腳本餵多組 `PreToolUse` JSON，驗證拒絕與放行。驗證印記腳本另有測試：
+它在暫存目錄建一個沙盒 repo，對兩支 guard 腳本餵多組 `PreToolUse` JSON，驗證拒絕與放行。驗證印記與高風險升級偵測腳本另有測試：
 
 ```bash
 node tests/verify-stamp-test.mjs
+node tests/risk-check-test.mjs
 ```
 
 docx 轉換腳本另有測試（需要 `python-docx`，請裝在專案虛擬環境）：
@@ -165,13 +168,15 @@ skill 層的評測是手動清單，見 [evals/cases.md](./evals/cases.md)；審
 skills/shan-*/                  十三支 skill（shan-setup 含 config / guard 樣板、spec / 需求分析書 / SD 格式預設與 docx 對應樣板；shan-code-review 含兩個面向檢查清單；shan-humanize 含 26 項痕跡清單與上游 MIT 授權）
 agents/                         shan-review-standards、shan-review-intent、shan-decision-advisor
 hooks/hooks.json                PreToolUse 註冊
-scripts/                        guard-protected-paths.sh、guard-git.sh、lib.sh、verify-stamp.sh
+scripts/                        guard-protected-paths.sh、guard-git.sh、lib.sh、verify-stamp.sh、risk-check.sh
 scripts/docx/                   md_to_docx.py、docx_dump.py（通用，不含專案知識）
 tests/guard-test.mjs            harness 層測試
 tests/verify-stamp-test.mjs     驗證印記測試
+tests/risk-check-test.mjs       高風險升級偵測測試
 tests/docx-test.py              docx 腳本測試
 WORKFLOW.md                     以一個具體功能走過完整流程的範例
 docs/scratch-contract.md        草稿區契約
+docs/design-layers.md           design 三層規則（shan-to-spec 寫、shan-spec-qa 閘門 1b 審）
 docs/roadmap.md                 新工作流的目標、各階段 checklist 與目前位置
 evals/cases.md                  skill 層的評測案例
 evals/review-golden/            審查命中率評測（golden diffs）

@@ -69,6 +69,8 @@ disable-model-invocation: true
 - **草稿區慣例**：`.scratch/`、`tmp/`、`.gitignore` 裡已被忽略的工作目錄（非 git repo 沒有 `.gitignore`，見 A 節草稿區）
 - **Commit 慣例**（僅 git repo）：`git log --oneline -30` 看實際格式；`.gitmessage`、`commitlint` 設定、`core.hooksPath` 下的 hook；**找 amend 與審查修正的規則**（往往寫在 steering 或 CONTRIBUTING 裡）
 - **Remote**（僅 git repo）：`git remote -v` — 是公開平台還是客戶內網？這決定「發布」類動作預設要不要停下來問
+- **計畫檔**：`docs/plan.md`、`PLAN.md`、`ROADMAP.md` 這類列出可交付項目與勾選狀態的文件
+- **高風險路徑候選**（僅 `pg`）：migration 目錄、`security`／`auth`／`permission` 類 package、稽核與 log 遮蔽相關的類別、對外 API 的 controller 目錄——給 K 節與 `risk_high_paths` 當推薦值
 - **重疊的 skill**：掃 `.claude/skills/*/SKILL.md` 的 description，凡職責與 shan-* 重疊（產 spec、切 session、實作、審查）且**未設** `disable-model-invocation: true` 者，記下來——它們會在 shan-* 執行途中自動觸發、帶進相反的指引
 
 **`sa` 輪廓改探索這些**（取代上面的建置／測試／commit 等項目）：
@@ -103,6 +105,8 @@ disable-model-invocation: true
 | **G. Commit 慣例** | `git log` 格式不一致時；**三個政策欄位一定要問**，見下 |
 | **H. 專案硬護欄** | 找到 MUST / MUST NOT 條款時，確認哪幾條要進 config |
 | **I. 對外動作** | remote 是客戶或內網時確認預設姿態 |
+| **J. 決策委派** | 選填。新專案推薦**關閉**；使用者想減少實作中被問的次數時才開，開了就逐條確認「可委派」與「必須交回」兩張清單 |
+| **K. 風險分級** | 選填，`pg` 輪廓**一定要問要不要開**，見下 |
 
 ### A — spec 格式的三種來源
 
@@ -175,6 +179,18 @@ disable-model-invocation: true
 | amend 政策 | `禁止` / `僅限未 push` / `不限` | `禁止`——與 `guard.yaml` 的 `deny_amend` 同步 |
 | agent 可否 push | `禁止（由使用者親自 push）` / `經使用者同意後可以` | `禁止`——與 `guard.yaml` 的 `deny_push` 同步；自動模式的前提是 push 只由人做 |
 
+### K — 風險分級（`pg` 輪廓一定要問）
+
+> 建議：**開**，用樣板的預設類別，加上 Step 1 找到的高風險路徑
+
+風險等級決定審查輪數與項目閘門要看什麼。要問三件事：
+
+1. **高風險類別**：樣板的預設類別要刪或加哪些（例如沒有 session 的專案刪掉 session）
+2. **可機器偵測的路徑**：每個類別有沒有對應的路徑 glob，寫進 `guard.yaml` 的 `risk_high_paths`，行尾註解寫類別。glob 從正式程式碼根目錄起算（例 `src/main/`），測試檔不該觸發；寧寬勿漏，寫好後拿最近幾個已完成項目的 commit 範圍跑 `risk-check.sh <起點> <終點>` 回測，給使用者看會升級哪些。沒有固定路徑的類別（例如「對外介面契約」散在各處）只寫在 K 節，靠人判斷
+3. **計畫檔**：有計畫檔就寫進 A 節；項目的 `風險：` 行由使用者在項目開工時點頭寫入，setup 不替既有項目補
+
+不開就寫 K 節「不適用」，所有項目當「中」。
+
 ---
 
 ## Step 3：寫檔
@@ -182,7 +198,7 @@ disable-model-invocation: true
 把草稿給使用者看過再寫。`sa` 輪廓或**非 git repo** 的 `guard.yaml` 只填 `protected_paths`，`git` 區段留空或省略、`protected_existing_paths` 只留 `.shan/` 那兩條（hook 讀不到 git 區段的值就不攔，不會誤擋）。
 
 1. **`.shan/config.md`**：用 [config-template.md](./config-template.md) 當骨架，第一行必須是 `<!-- shan-config: v2 -->`
-2. **`.shan/guard.yaml`**：用 [guard-template.yaml](./guard-template.yaml) 當骨架，填 A 節的受保護路徑與 G 節的 git 政策。**寫完立刻生效**——hook 每次工具呼叫都會讀它，不需要重開 session
+2. **`.shan/guard.yaml`**：用 [guard-template.yaml](./guard-template.yaml) 當骨架，填 A 節的受保護路徑、G 節的 git 政策與 K 節的 `risk_high_paths`（K 節不開就刪掉這一段）。**寫完立刻生效**——hook 每次工具呼叫都會讀它，不需要重開 session
 
 兩份都**要進版控**——它們是專案知識，對同事和未來的 session 都有用。已存在時就地更新，不要蓋掉使用者的手改。
 
@@ -209,7 +225,8 @@ disable-model-invocation: true
 
 - `.shan/config.md` 存在，首行為格式標記 `<!-- shan-config: v2 -->`，**A–I 每一節都有內容或明確標記「不適用」**——沒有一節是空的或含糊的
 - B 節有「每棒必讀」段；`pg` 輪廓的 G 節三個政策欄位都有值（`sa` 輪廓的 D–G 為「不適用」）
-- `.shan/guard.yaml` 存在，與 config A / G 節一致，且自我驗證時 hook 確實拒絕過一次（或如實說明沒驗到的原因）
+- J、K 節已問過：有寫就完整，不開就寫「不適用」
+- `.shan/guard.yaml` 存在，與 config A / G / K 節一致，且自我驗證時 hook 確實拒絕過一次（或如實說明沒驗到的原因）
 - A 節「系統設計書」已有明確的值（有／無），不是留空
 - 有 docx 輸出的，對應檔已試轉成功、範本路徑真實存在
 - 非 git repo：沒有執行任何 git 指令，草稿區位置已確認不會外流

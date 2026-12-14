@@ -158,7 +158,7 @@ disable-model-invocation: true
 - 分支名；上一棒必須已 commit，且前面每一棒都有 `review-S<X>.md`（缺的停下來問，見草稿區契約的不變量）
 - 必讀清單：config B 節「每棒必讀」、本檔共通背景 + 本棒細節 + 修訂記錄、`findings.md`、未 resolved 的票
 - 自動審查的呼叫參數：`<feature-slug> S{X} <本棒起點 commit>`；修正的 commit 政策（照抄 config G 節）
-- 第 2 輪：另開視窗 `/shan-skills:shan-code-review <feature-slug> S{X} <修正 commit>`
+- 第 2 輪：另開視窗 `/shan-skills:shan-code-review <feature-slug> S{X} <第 1 輪審到的 HEAD>`（定點是修正前的最後一個 commit，**不是修正 commit**，否則範圍為空；`shan-implement` 交接時會給整行指令）
 
 ### 建置與驗證指令
 <照抄 config D 節>
@@ -189,11 +189,11 @@ disable-model-invocation: true
 >
 > **② 第 2 輪審查或最終把關（另開全新視窗）**
 > ```
-> /shan-skills:shan-code-review <feature-slug> S{X} <上一輪的修正 commit>
+> /shan-skills:shan-code-review <feature-slug> S{X} <上一輪審到的 HEAD>
 > ```
 > 它會自己讀 `review-S{X}.md` 判定是第幾輪、照「多輪審查」規則縮小範圍、只報 🔴。報告末尾的「呼叫端待辦」告訴那個視窗接下來要做什麼。
 >
-> 什麼時候需要 ②：**最後一棒、高風險棒次、或第一輪出了 🔴 而你想確認修正沒問題時。** 中間棒次通常自動那輪就夠。
+> 什麼時候需要 ②：依項目風險（計畫項目的 `風險：` 行，含實作中自動升級）——**高：每棒必跑；中：該棒第 1 輪出了 🔴 才跑；低：不跑**（出了 🔴 照中處理）。`shan-implement` 收尾時會明講這一棒要不要跑。
 >
 > **MUST NOT 在實作視窗連續審第 2 輪**——走到那一步，那個視窗已經是修正的作者了。
 

@@ -98,11 +98,17 @@ expect("check 相符並列出未追蹤檔", r.status === 0 && r.stdout.includes(
 
 // 8. 重跑驗證時保留舊印記（檔名帶舊 tree 前 8 碼），舊的仍可比對
 const s1Old = readFileSync(stamp("s1"), "utf8").match(/"tree": "([0-9a-f]{8})/)[1];
+writeFileSync(stamp("s1").replace(/\.json$/, ".full.log"), "完整 log 第一次\n");
 appendFileSync(path.join(SB, "a.txt"), "change 8\n");
 git("add", "a.txt");
 r = sh("run", stamp("s1"), "--", "bash", "-c", "exit 0");
 const archived = path.join(SB, ".scratch", `s1.${s1Old}.json`);
 expect("重跑時舊印記改名保留", r.status === 0 && existsSync(archived) && existsSync(archived.replace(/\.json$/, ".log")), show(r));
+expect(
+  "另存的完整 log 跟著改名，不會被下次複製覆蓋",
+  existsSync(archived.replace(/\.json$/, ".full.log")) && !existsSync(stamp("s1").replace(/\.json$/, ".full.log")),
+  show(r),
+);
 expect("新印記取代原檔名", !readFileSync(stamp("s1"), "utf8").includes(`"tree": "${s1Old}`));
 git("commit", "-q", "-m", "change 8");
 r = sh("check", stamp("s1"));

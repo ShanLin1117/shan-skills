@@ -28,6 +28,14 @@ protected_existing_paths:
   - ".shan/guard.yaml"
   - ".shan/config.md"
 
+# 高風險觸發路徑（與 config K 節一致；行尾註解寫類別）。不是 hook 護欄、不擋任何寫入：
+# shan-implement 勾選前以 scripts/risk-check.sh 比對本棒的改動，碰到就把項目升為高風險（只升不降）。
+# 一律從正式程式碼根目錄起算（例 src/main/），不要寫 **/security/** 這種開頭：測試檔也會命中而誤升級。
+# 比對規則同受保護路徑：* 與 ** 都跨越 /、不分大小寫。寧寬勿漏，不支援排除規則。
+risk_high_paths:
+  - "<例：src/main/resources/db/migration/**>"   # migration
+  - "<例：src/main/java/**/security/**>"          # 權限、認證
+
 # PreToolUse 對 Bash 與 PowerShell 的檢查，只看含 git 的指令。
 git:
   default_branch: "<例：master>"
