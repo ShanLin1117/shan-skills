@@ -2,17 +2,17 @@
 
 > 一頁看懂：**最終目標是什麼、做到哪一步、下一步是什麼**。每完成一項就在這裡打勾。
 > 詳細的決定與理由在 [workflow-discussion.md](./workflow-discussion.md)（第 6 節決策紀錄、第 8 節實作藍圖、第 9 節交接）。
-> 最後更新：2026-12-14（階段 4 已合併，階段 5 開工）
+> 最後更新：2026-12-15（階段 5 實跑完成、依報告修正，待 push）
 
 ## 目前位置
 
-**▶ 階段 5 進行中**（shan-skills `feat/workflow-v3-phase5`，從 `master` 分出；階段 1～4 已合併：PR #12～#15）
+**▶ 階段 5 實作與實跑完成，待 push 與合併**（shan-skills `feat/workflow-v3-phase5`，從 `master` 分出；階段 1～4 已合併：PR #12～#15）
 
-階段 4 回顧：M2-00e 實跑 5 則決策都以兩段呼叫完成；顧問把「擴大涵蓋」當實作取捨照做（AD3），已補交回判準；盲測問卷缺情境只答得出 1 題，已補出處與情境。
+階段 5 回顧：協調者以自動模式跑 M2-00f、M2-00g，整條流程走完（換手一次），兩棒都由 brief 指名自行開工，開 session 3 次都沒被拒；使用者必要介入每項約 3 次，達標。報告的 19 個改善點已修（印記核對以印記所在 repo 比對、狀態腳本補遠端比對／裁決／換手／位置紀錄、換手 brief 欄位、先裁決再核准、停下時推播、狀態目錄一個範圍一個）。
 
-下一步：階段 5 協調者——先定設計（sub session 能否自行開工、狀態腳本、回報檔欄位、權限隔離），再改寫 `coordinate-spec.md`、寫 `shan-coordinate`，到 ai-nexus 實跑。
+下一步：push `feat/workflow-v3-phase5` 並合併 → 階段 3b（審查第三軸）→ 瘦身 ai-nexus 的 plan.md → 開始 M2 開發。
 
-ai-nexus 端待使用者處理：`risk_high_paths` 的 `iam/**` 偏寬，依「寧寬勿漏」先不改，累積異議再調（M2-00d 的 S1 也因 `iam/**` 升為高風險）。M2-00d、M2-00e 都已合併進 `main`。
+ai-nexus 端待使用者處理：`risk_high_paths` 的 `iam/**` 偏寬，依「寧寬勿漏」先不改，累積異議再調（M2-00d 的 S1 也因 `iam/**` 升為高風險）。M2-00d、M2-00e 都已合併進 `main`。M2-00f（`396cebf`）、M2-00g（`e15ea13`，疊在 M2-00f 上）都已 push；MR 先開 M2-00f，合併後再開 M2-00g。
 
 ## 最終目標
 
@@ -98,7 +98,7 @@ ai-nexus 端待使用者處理：`risk_high_paths` 的 `iam/**` 偏寬，依「�
 - [x] 狀態腳本 `scripts/coord-state.mjs`（33 個測試）：任務生命週期、固定欄位回報（done 必附 commit、印記、審查檔）、擋／不擋的裁決、`next` 確定性規則、`check-approval`、`state.md` 列待同步 spec 的票
 - [x] `shan-implement`、`shan-acceptance` 開放模型依 brief 呼叫（description 限定明確輸入或 brief 指名）；自動模式本機 commit 不等點頭、收尾以腳本回報
 - [x] 草稿區契約補 `coordinator/state.json`、`state.md` 與回報欄位；config K 節加「逾時或工具故障時的閘門」
-- [ ] 回歸 eval：sub session 依 brief 自行呼叫 shan-implement——已加 `evals/cases.md` C26，待實跑勾選
+- [x] 回歸 eval：sub session 依 brief 自行呼叫 shan-implement——`evals/cases.md` C26；M2-00f、M2-00g 實跑兩棒都由 brief 指名自行載入，使用者沒輸入斜線指令
   - 實測（M2-00c）：`disable-model-invocation` 讓 sub session 的 Skill 工具拒絕呼叫，harness 也明說不得以其他方式複製流程；brief 不可寫「讀 SKILL.md 照做」的備援。已依 5-1 拿掉旗標
 - [x] 設計時納入（借鏡：DevFest 2026 筆記，2026-12-14）：
   - [x] 使用者核准綁 commit SHA，之後再推任何 commit 就作廢重審（`approve`、`check-approval`）
@@ -107,7 +107,9 @@ ai-nexus 端待使用者處理：`risk_high_paths` 的 `iam/**` 偏寬，依「�
   - [x] 中斷或額度耗盡的審查、子代理報告不得當成「沒有問題」（協調者核對回報時把關）
   - [x] 少一層 LLM 轉述：回報走腳本的固定欄位，`state.md` 由腳本產生、只記狀態與決定
 - [x] 設計時納入（借鏡：多 agent 協作架構圖，協調者與 Runtime 分層，2026-12-14）：狀態交給確定性腳本、閘門是正式狀態（擋／不擋）、跨 session 回報用固定欄位；暫不借的照舊不借
-- [ ] ai-nexus 實跑
+- [x] ai-nexus 實跑（M2-00f、M2-00g 自動模式：M2-00f `396cebf` done、M2-00g `e15ea13` done；換手 1 次、開 session 3 次 0 次被拒、白醒 9 次、推播 0 次；報告 `ai-nexus/.scratch/coordinator/phase5-validation.md`）
+- [x] 依實跑報告修 19 個改善點：`verify-stamp.sh check` 以印記所在 repo 比對；`coord-state.mjs` 補 `done` 遠端比對、`decide`、`handoff`、分支與 worktree、回報欄位 `--allow`／`--listed`／`--findings`、`wait-push` 與 `stopped`、每個寫入印一行結果、狀態目錄 `coord/<範圍代號>/`（58 個測試）；`shan-coordinate` 換手一次與 brief 欄位、先裁決再核准、停下時推播、白醒只看不追問、不 `cd`；實作棒回報後請使用者到協調者回覆
+- [ ] 合併 shan-skills PR（`feat/workflow-v3-phase5`）
 
 ### 全部完成之後
 

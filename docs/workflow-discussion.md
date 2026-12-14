@@ -548,7 +548,7 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 
 - Antigravity 版：Claude Code 版改完並在 ai-nexus 跑過一次後再移植（第 4h 節）。
 
-## 9. 交接：目前進度與下一步（2026-12-14 更新）
+## 9. 交接：目前進度與下一步（2026-12-15 更新）
 
 新 session 接手時先看 [roadmap.md](./roadmap.md)，再讀本節，依需要回頭看第 6～8 節。進度勾選以 roadmap.md 為準，本節記的是分支與環境的細節。
 
@@ -567,6 +567,13 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 - 兩條的 MR 資訊在實跑 session（`local_e40d4806-a1f7-4267-888d-d120cd13b6c1`）的回覆裡；`deny_push` 會擋 agent，push 要使用者在自己的終端機執行。
 - 未追蹤的 `docs/discussions/DG-JWT-回覆*.md` 是使用者自己的檔，不要動、不要納入 commit。
 - config D 節仍缺「實跑驗證」欄，下一棒 `shan-implement` 會附上建議的一行請使用者貼上。
+
+**2026-12-15 補充（階段 5 實跑後）**
+
+- shan-skills `feat/workflow-v3-phase5`（從 `master` 分出，階段 4 已合併為 PR #15）：協調者 skill、狀態腳本與依實跑報告的修正，**push 前先問使用者**；commit 訊息照通用描述的規則。
+- ai-nexus 實跑：協調者 #1 `local_1501815e…`、#2 `local_b6ac774a…`；M2-00f `claude/m2-00f-web-id-method-ref-3379bc`（遠端 `396cebf`）、M2-00g `claude/m2-00g-date-adapter-whitelist-907540`（遠端 `e15ea13`，疊在 M2-00f 上），都已 push、狀態 done。MR 先開 M2-00f，合併後再開 M2-00g。報告與狀態檔在主 checkout 的 `.scratch/coordinator/`（實跑時的舊慣例；之後改 `.scratch/coord/<範圍代號>/`）。
+- 報告裡留給使用者決定、這次沒改的：沒有。閘門就緒是否推播已定案為「範圍內工作停下時推播一次」；回報後使用者在 sub session 問閘門的事，請他到協調者回覆；狀態目錄改為一個範圍一個。
+- 本機未合併的 `feat/implement-model-invocation`（`209c0a9`）的想法已在階段 5 重新實作（5-1），分支仍保留，刪不刪由使用者決定。
 
 **2026-12-14 補充（階段 4 完成後）**
 
