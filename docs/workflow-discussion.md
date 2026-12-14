@@ -211,6 +211,10 @@ M1 的 13 則 🔴 大多落在幾類：log 外洩（P7，4 則）、預期內�
 | A-1 | commit 與 push | 本機 commit 自動；push 由 hook 擋下只由人做，在項目閘門一次 push |
 | A-2 | 自動模式的範圍 | 必須指定範圍，只在停下條件或範圍結束時找人 |
 | A-3 | 協調者換手 | 每完成一個 plan 項目就換手 |
+| 5-1 | sub session 自行開工（2026-12-14，使用者） | `shan-implement`、`shan-acceptance` 拿掉 `disable-model-invocation`，description 限定「使用者明確輸入或開工 brief 明文指名」才用；加回歸 eval |
+| 5-2 | 狀態與回報（2026-12-14，使用者） | 確定性狀態腳本記任務生命週期與回報：JSON 為準、自動產生 `state.md` 給人看；sub session 以腳本寫固定欄位的回報；協調者只讀腳本輸出，換手時新協調者讀狀態接上 |
+| 5-3 | 權限隔離（2026-12-14，使用者） | push 照舊由 `deny_push` 擋、只由人做；項目閘門的核准記下 commit SHA，之後多出任何 commit 就作廢重審。guard 依階段開關權限延後 |
+| 5-4 | spec 同步與 E-2（2026-12-14，使用者） | 以票為準、不另開 `pending-sync.md`：待同步的就是寫了「spec 修訂文字」、還沒 resolved 的票；協調者的狀態列出待同步張數 |
 
 結果：一個項目找人 3 次（風險分級、驗收條件清單、項目閘門含 push）。
 
@@ -393,6 +397,7 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 | 2026-12-14 | 計畫項目格式 | 採 2-4：階段 2 只定風險等級，寫在計畫項目上；驗收條件清單位置留到階段 3 | 三級分級適用所有項目，不少低風險項目不開 spec；驗收清單的形狀要等驗收棒設計才清楚 |
 | 2026-12-14 | 驗收先行的實作細節 | 採 1-4～1-9：清單放 spec 目錄 `acceptance.md`、新 skill `shan-acceptance`、停用標記＋只准刪標記、清單一行狀態控制鎖定、驗收棒編為 S0 並審查、實跑標的為 F1 | 中間棒次的驗證要能過、鎖定要只有人解得開、出題本身也要乾淨 context 把關 |
 | 2026-12-14 | 技術顧問的實作細節 | 採 4-4～4-7：分兩段呼叫去錨定、固定 `fable`、依影響分「列出／只記錄」、盲測做成腳本 | 一次給齊兩案與傾向會錨定；決策數變多後使用者讀不完，要把注意力留給有影響的 |
+| 2026-12-14 | 協調者的實作細節 | 採 5-1～5-4：sub session 依 brief 自行開工、確定性狀態腳本與固定欄位回報、核准綁 SHA、spec 同步以票為準 | M1 協調者的狀態全壓在 LLM 上而壓縮 13 次；每棒手動輸入指令讓自動模式名不副實 |
 
 ## 7. 新流程全貌（定案版）
 
@@ -525,8 +530,10 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 | 項目 | 檔案 | 來源 |
 |---|---|---|
 | 依本檔改寫協調規格 | `docs/coordinate-spec.md` | 第 4d、4g 節 |
-| 協調者 skill：前置批次、自動模式範圍、`start_session` 派工、回報檔、`state.md`、每項目換手、依風險的項目閘門、`pending-sync.md`、推播 | 新增 `skills/shan-coordinate/SKILL.md` | A-1～A-3、P-1、P-2、E-2 |
-| 回報檔、`state.md`、`pending-sync.md`、印記、驗收條件清單寫進草稿區契約 | `docs/scratch-contract.md` | 第 4d 節 |
+| 協調者 skill：前置批次、自動模式範圍、`start_session` 派工、回報、`state.md`、每項目換手、依風險的項目閘門、核准綁 SHA、推播 | 新增 `skills/shan-coordinate/SKILL.md` | A-1～A-3、P-1、P-2、5-2～5-4 |
+| 狀態腳本：任務生命週期、固定欄位回報、核准 SHA 比對、產生 `state.md` | 新增 `scripts/coord-state.mjs` 與測試 | 5-2、5-3 |
+| `shan-implement`、`shan-acceptance` 開放模型依 brief 呼叫 | 兩支 SKILL.md、README | 5-1 |
+| 狀態檔、回報寫進草稿區契約；逾時或工具故障時閘門的處置寫進 config K 節 | `docs/scratch-contract.md`、`skills/shan-setup/config-template.md` | 第 4d 節、借鏡項目 |
 | 回歸 eval：brief 指名時 sub session 自行呼叫 `shan-implement` | `evals/cases.md` | A-2 |
 
 ### 下個里程碑要觀察的指標
