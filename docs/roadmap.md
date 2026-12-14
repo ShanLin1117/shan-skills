@@ -10,7 +10,7 @@
 
 開工決定（2026-12-14，使用者）：驗收條件清單放 spec 目錄的 `acceptance.md`（與 `demo.md` 同目錄），tasks 以 `_Acceptance:` 回指清單編號；驗收棒做成新 skill `shan-acceptance`；ai-nexus 實跑標的是把 F1（`long` 型別網址參數接受全形數字）開成第 0 步項目並開小 spec。
 
-下一步：實作驗收棒 `shan-acceptance`。
+下一步：ai-nexus 實跑——F1 開成第 0 步項目（M2-00d）、開小 spec，走 S0 驗收棒與 S1 實作，依報告修 skill。
 
 ai-nexus 端待使用者處理：push `m2-00c` 分支並開 MR（target 先選 `feat/m2-00b-arch-rules`，00b 合併後改 `main`）；config J 節補一行「改變完成標準的涵蓋對象或驗證判準一律交回」；`risk_high_paths` 的 `iam/**` 偏寬，依「寧寬勿漏」先不改，累積異議再調。
 
@@ -63,12 +63,12 @@ ai-nexus 端待使用者處理：push `m2-00c` 分支並開 MR（target 先選 `
 
 ### 階段 3：驗收先行
 
-- [ ] 驗收棒（新 skill 或 shan-implement 的驗收模式）：驗收測試、紅燈檢查、驗收條件清單、`demo.md`
-- [ ] shan-plan：地圖第一棒是驗收棒
-- [ ] 實作期間以 guard 鎖住驗收測試，驗收有錯走開票
-- [ ] 需求面審查改為核對驗收測試與 spec
-- [ ] 完成標準以指令或 grep 證明時，計畫項目要寫出指令與預期結果（M2-00c 報告改善點 5）
-- [ ] ai-nexus 實跑（標的待定：第 0 步項目多半沒有對外邊界）
+- [x] 驗收棒 `shan-acceptance`（S0）：驗收測試、紅燈檢查、停用標記、驗收條件清單 `acceptance.md`、`demo.md`、`_Acceptance:` 回指；commit 後自動審查、收尾鎖定；修訂模式
+- [x] shan-plan：地圖第一棒是驗收棒（S0；沒有對外邊界記「不適用」）
+- [x] 實作期間以 guard 鎖住驗收測試（`acceptance_manifests`，只放行刪停用標記行，15 個測試），驗收有錯走驗收票、由使用者解鎖
+- [x] 需求面審查改為核對驗收測試與 spec（S0 審出題品質；實作棒只准刪自己任務的標記、找只為讓驗收變綠的特判）
+- [x] 完成標準以指令或 grep 證明時，計畫項目要寫出指令與預期結果（M2-00c 報告改善點 5；有 spec 寫在清單「指令」列，沒寫就在確認任務時由使用者確認後補）
+- [ ] ai-nexus 實跑（標的：F1 開成第 0 步項目並開小 spec）
 
 ### 階段 3b：審查第三軸（可與 2、3 並行）
 
