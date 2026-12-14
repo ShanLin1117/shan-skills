@@ -1,7 +1,6 @@
 ---
 name: shan-acceptance
-description: 驗收棒（地圖上的 S0）——spec 定案後、實作開始前，只讀 spec 與測試共用元件，在對外邊界（HTTP、畫面、指令）寫驗收測試、跑紅燈檢查、加停用標記，產出驗收條件清單 acceptance.md 與 demo.md，經使用者審清單後 commit、審查、鎖定。也處理驗收票裁決後的修訂。當使用者說「寫驗收」「驗收棒」「做 S0」「shan-acceptance」，或 shan-plan 地圖的第一棒是驗收棒時使用。實作用 shan-implement，排計畫用 shan-plan，審 spec 用 shan-spec-qa。
-disable-model-invocation: true
+description: 驗收棒（地圖上的 S0）——spec 定案後、實作開始前，只讀 spec 與測試共用元件，在對外邊界（HTTP、畫面、指令）寫驗收測試、跑紅燈檢查、加停用標記，產出驗收條件清單 acceptance.md 與 demo.md，經使用者審清單後 commit、審查、鎖定。也處理驗收票裁決後的修訂。只在兩種情況使用：使用者明確輸入 /shan-skills:shan-acceptance，或 session 的開工 brief 明文指名以 shan-acceptance 做某個項目的驗收棒（協調者 shan-coordinate 派工時就是這樣寫）。對話裡提到「驗收」「寫測試」不算明確呼叫，不要自行選用。實作用 shan-implement，排計畫用 shan-plan，審 spec 用 shan-spec-qa。
 ---
 
 # Shan Acceptance — 驗收棒

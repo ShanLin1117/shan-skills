@@ -1,7 +1,6 @@
 ---
 name: shan-implement
-description: 依 spec 與 session 地圖實作一棒的工作——議定測試切入點、紅綠迴圈、跑驗證閘門、收尾交棒。當使用者說「開始實作」「做 S1」「照 tasks 做」「implement」「shan-implement」，或給了一份 spec 與棒次要動工時使用。只做被指派的那一棒。審查用 shan-code-review（本 skill 會在 commit 後自動以乾淨 context 跑第一輪），排計畫用 shan-plan。
-disable-model-invocation: true
+description: 依 spec 與 session 地圖實作一棒的工作——議定測試切入點、紅綠迴圈、跑驗證閘門、收尾交棒。只在兩種情況使用：使用者明確輸入 /shan-skills:shan-implement，或 session 的開工 brief 明文指名以 shan-implement 實作某一棒（協調者 shan-coordinate 派工時就是這樣寫）。對話裡提到「實作」「implement」「照 tasks 做」不算明確呼叫，不要自行選用。只做被指派的那一棒。審查用 shan-code-review（本 skill 會在 commit 後自動以乾淨 context 跑第一輪），排計畫用 shan-plan。
 ---
 
 # Shan Implement — 實作一棒

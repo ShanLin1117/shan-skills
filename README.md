@@ -83,7 +83,7 @@ PG（程式專案）                                      handoff-in/
 | `shan-code-review` | 在 fork 出來的乾淨 context 平行 spawn 兩個面向審查 agent，並排回報、不跨面向重排、**只回報不動手** | 一棒 commit 之後（自動），或另開視窗做第 2 輪／最終把關 |
 | `shan-humanize` | 不在主流程上的輔助工具：依 26 項 AI 寫作痕跡清單改寫文字，保留事實與原意；格式契約與使用者範本優先於清單，程式碼、表格識別字、交接區塊不動，spec 目錄的檔案只列改前／改後不寫回 | 分析書、SD 草稿、PR 說明或文章讀起來太像 AI，要交付或發布前 |
 
-除了 `shan-code-review`，其餘都掛 `disable-model-invocation: true`——**只能手動叫**，不會自動觸發。`shan-code-review` 不能掛這個旗標，因為它擋的是「模型的一切呼叫」而不只是自動觸發，掛了 `shan-implement` 就無法在 commit 後呼叫它；改以 description 明寫「只在自動輪或使用者明確呼叫時使用」來防誤觸發。呼叫名是 `/shan-skills:shan-grill`，短別名 `/shan-grill` 在沒有同名 skill 時也能用。
+除了 `shan-code-review`、`shan-implement`、`shan-acceptance`，其餘都掛 `disable-model-invocation: true`——**只能手動叫**，不會自動觸發。這個旗標擋的是「模型的一切呼叫」而不只是自動觸發：`shan-code-review` 掛了，`shan-implement` 就無法在 commit 後呼叫它；`shan-implement`、`shan-acceptance` 掛了，協調者開出的 sub session 就無法依 brief 自行開工。這三支改以 description 明寫觸發條件來防誤觸發（審查：自動輪或使用者明確呼叫；實作與驗收：使用者明確呼叫或開工 brief 明文指名）。呼叫名是 `/shan-skills:shan-grill`，短別名 `/shan-grill` 在沒有同名 skill 時也能用。
 
 ## 四層架構
 
