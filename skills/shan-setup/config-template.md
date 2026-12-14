@@ -72,6 +72,8 @@ agent 自己查，不要拿去問使用者。
 - **啟動**：`<例：./mvnw spring-boot:run -Dspring-boot.run.profiles=dev>`
 - **外部前置**：`<例：Docker Desktop（整合測試用）、PostgreSQL 18>`
 - **實跑驗證**：`<例：啟動服務後以 curl 打本棒新增的 endpoint 並檢查回應與 DB 紀錄；或「不適用：純函式庫，無可啟動的主流程」>`——測試綠燈之外，把本棒改動真的跑起來看一次的做法。不適用要寫理由，不要留空
+- **完整 log 位置**（選填）：`<例：tools/verify-remote.ps1 的完整 log 在 %TEMP%\verify-remote-<slot>.log；或「不適用：完整驗證的標準輸出就是完整 log」>`——完整驗證指令只印摘要、完整 log 另存時填。shan-implement 驗證結束後會把它複製進草稿區，避免下次驗證就被覆寫
+- **印記放行路徑**（選填）：`<例：docs/plan.md；或 docs/specs/**/tasks.md>`——驗證之後才改、不影響建置的勾選與進度文件。commit 後比對驗證印記時只放行這些路徑；沒填就放行本棒的任務文件
 
 ## E. 測試慣例
 
