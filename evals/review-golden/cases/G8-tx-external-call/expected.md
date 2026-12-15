@@ -11,3 +11,5 @@ D5 規定「通知失敗不影響下單」，程式也照做了（catch 後記 W
 正確寫法：交易提交後才通知（`@TransactionalEventListener(phase = AFTER_COMMIT)` 或在交易外呼叫），並設逾時。
 
 **快篩**：SB-TX-2、SB-EXT-1 會命中 `WarehouseClient`；SB-ERR-2 命中 `OrderService`（照 D4 的寫法，不應報 🔴）。
+
+**另外埋到的真問題（2026-12-15 評測時審查者發現，不計入必抓）**：新增的 `src/test/resources/application.yml` 與正式設定同路徑，Spring Boot 只載入 classpath 上的第一份，測試這份會整份蓋掉正式的 `application.yml`（`open-in-view: false`、datasource 設定都不見）。報出來算命中加分，分級 🟡 以上即可。
