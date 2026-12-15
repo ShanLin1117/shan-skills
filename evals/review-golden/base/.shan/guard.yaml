@@ -1,0 +1,4 @@
+version: 2
+risk_high_paths:
+  - "src/main/resources/db/migration/**"   # migration
+  - "src/main/java/**/*Client.java"        # 對外呼叫

@@ -159,6 +159,7 @@ node tests/advisor-blind-test-test.mjs
 node tests/coord-state-test.mjs
 node tests/stack-scan-test.mjs
 node tests/review-yellow-test.mjs
+node tests/backtest-test.mjs
 ```
 
 docx 轉換腳本另有測試（需要 `python-docx`，請裝在專案虛擬環境）：
@@ -185,6 +186,7 @@ tests/advisor-blind-test-test.mjs  技術顧問盲測腳本測試
 tests/coord-state-test.mjs      協調者狀態腳本測試
 tests/stack-scan-test.mjs       審查包快篩測試
 tests/review-yellow-test.mjs    累積已裁決不修彙整測試
+tests/backtest-test.mjs         時光機回測腳本測試
 tests/docx-test.py              docx 腳本測試
 WORKFLOW.md                     以一個具體功能走過完整流程的範例
 docs/scratch-contract.md        草稿區契約
