@@ -1,6 +1,6 @@
 # Spring Boot 審查包
 
-給第三軸（執行期與安全）用的技術棧檢查清單。config D 節「審查包」寫 `spring-boot <版本>` 時載入，例如 `spring-boot boot=4.0 java=25 postgres=18`。
+給第三軸（執行期與安全）用的技術棧檢查清單；規範面照 config D 節讀到時也可以引用，但只有第三軸會拿到快篩結果。config D 節「審查包」寫 `spring-boot <版本>` 時載入，例如 `spring-boot boot=4.0 java=25 postgres=18`。
 
 **依版本取用。** 每條的「適用」欄寫了版本條件，不成立的條目跳過，不要把舊版本的坑套到新版本上（例如虛擬執行緒被 `synchronized` 釘住的問題在 JDK 24 已解決）。專案沒給的版本鍵，條目照樣看。
 
