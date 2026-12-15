@@ -42,6 +42,7 @@
 | SB-JPA-2 | 悲觀鎖沒有逾時、取得順序不一致會死結；樂觀鎖衝突（`@Version`）沒有轉成使用者看得懂的結果 | - | 快篩 |
 | SB-JPA-3 | `@Modifying` 批次更新後持久化上下文的實體是舊的；批次更新繞過實體的稽核欄位與樂觀鎖 | - | 快篩 |
 | SB-JPA-4 | 實體直接當成 API 回應：延遲載入在序列化時觸發、欄位外洩 | - | 建議晉升（ArchUnit：controller 不回傳 `@Entity`） |
+| SB-JPA-5 | 有 `@Version` 的 entity 又有資料庫產生的欄位（`@UpdateTimestamp(source = SourceType.DB)`、`@CurrentTimestamp(source = DB)`、`@Generated`）：Hibernate 6 起 UPDATE 會帶 `RETURNING` 讀回，版本不符更新 0 筆時拋的不是樂觀鎖例外（例如 `JpaSystemException`），編輯衝突變 500。寫法常在 entity 建立時就有，到新增並行更新的流程時才會被觸發——審查新的寫入流程時要打開它用到的 entity 看 | - | 快篩（只抓新加的寫法）；建議晉升（ArchUnit：有 `@Version` 的 entity 不得有資料庫產生的欄位）；既有寫法屬語意 |
 
 ## API 與安全
 

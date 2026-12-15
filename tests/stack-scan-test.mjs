@@ -179,6 +179,7 @@ write(
     '  void a(String token) { log.info("token={}", token); }',
     '  void b(String id) { em.createQuery("select o from Order o where o.id = " + id); }',
     "  void c() { try { x(); } catch (Exception e) { } }",
+    "  @UpdateTimestamp(source = SourceType.DB) java.time.Instant updatedAt;",
     "}",
   ].join("\n") + "\n",
 );
@@ -192,6 +193,7 @@ expect("SB-SEC-1：字串拼接查詢", h11.some((l) => l.includes("Svc.java:4\t
 expect("SB-ERR-1：catch Exception", h11.some((l) => l.includes("Svc.java:5\tSB-ERR-1\t")), show(r));
 expect("SB-CFG-1：ddl-auto update", h11.some((l) => l.includes("application.yml:4\tSB-CFG-1\t")), show(r));
 expect("import 行不命中 SB-TX-2", !h11.some((l) => l.includes("Svc.java:1\t")), show(r));
+expect("SB-JPA-5：資料庫產生的時間戳記", h11.some((l) => l.includes("Svc.java:6\tSB-JPA-5\t")), show(r));
 expect("Boot 4 不套 SB-TEST-1", !h11.some((l) => l.includes("SB-TEST-1")), show(r));
 
 console.log(fails ? `\n${fails} 個失敗` : "\n全部通過");

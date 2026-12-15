@@ -9,6 +9,7 @@ SB-CC-4	**/src/main/**/*.java	-	\b(Inheritable)?ThreadLocal\b	ThreadLocal：執�
 SB-JPA-1	**/src/main/**/*.java	-	FetchType\.EAGER	EAGER 載入：N+1 與過量載入
 SB-JPA-2	**/src/main/**/*.java	-	@Lock\(|LockModeType\.|@Version\b	鎖：取得順序、逾時、衝突的處理
 SB-JPA-3	**/src/main/**/*.java	-	@Modifying\b	批次更新：持久化上下文是否需要清除、有沒有繞過稽核與樂觀鎖
+SB-JPA-5	**/src/main/**/*.java	-	@(UpdateTimestamp|CurrentTimestamp)\(.*SourceType\.DB|@Generated\b	資料庫產生的欄位：entity 若有 @Version，版本衝突可能不是樂觀鎖例外
 SB-SEC-1	**/src/main/**/*.java	-	(?i)(createQuery|createNativeQuery|@Query|query|queryForObject|queryForList|update|execute)\s*\(\s*"[^"]*"\s*\+	字串拼接 SQL：注入
 SB-SEC-2	**/src/main/**/*.java	-	permitAll\(\)	permitAll：確認這個路徑真的不需要認證
 SB-SEC-3	**/src/main/**/*.java	-	csrf\([^)]*disable	關閉 CSRF：確認沒有以 cookie 認證的狀態變更端點
