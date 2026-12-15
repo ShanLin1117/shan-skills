@@ -8,7 +8,7 @@
 
 **▶ 階段 3b 進行中：審查第三軸**（shan-skills `feat/workflow-v3-phase3b`，從 `master` 分出；階段 1～5 已合併：PR #12～#16）
 
-階段 3b 進度：第三軸、Spring Boot 審查包與快篩、累積 🟡 彙整、golden diffs 高風險案例與回測腳本都已完成並評測；ai-nexus 時光機回測 3 題已跑（命中 1、分級不足 1、漏報 1）。剩依回測改善與合併。
+階段 3b 進度：第三軸、Spring Boot 審查包與快篩、累積 🟡 彙整、golden diffs 高風險案例與回測腳本都已完成並評測；ai-nexus 時光機回測 3 題已跑（命中 1、分級不足 1、漏報 1），依 B2 補規則後重跑命中。剩合併。
 
 階段 5 回顧：協調者以自動模式跑 M2-00f、M2-00g，整條流程走完（換手一次），兩棒都由 brief 指名自行開工，開 session 3 次都沒被拒；使用者必要介入每項約 3 次，達標。報告的 19 個改善點已修並合併（PR #16）。
 
@@ -87,6 +87,7 @@ ai-nexus 端待使用者處理：`risk_high_paths` 的 `iam/**` 偏寬，依「�
 - [x] 累積的已裁決不修 🟡 彙整腳本（`scripts/review-yellow.mjs`，25 個測試；ai-nexus 草稿區試跑：95 份紀錄、🟡 11 則）
 - [ ] ai-nexus Gate 補「累積的不修 🟡」檢查（專案端；條文等瘦身 plan.md 時一起寫）
 - [x] ai-nexus 實跑：以時光機回測代替（M1 三題高風險修正：B1 命中且是第三軸獨有的 🔴、B2 三個面向都漏報、B3 分級不足；三題都由 `risk-check.sh` 自動開出第三軸；細節在 `ai-nexus/.scratch/backtest/`）
+- [x] 依回測補第三軸：往外一層也看新寫入路徑用到的 entity 對映，審查包加 SB-JPA-5（`72d3a42`）；B2 重跑後第三軸找到該寫法並正確判為 LEGACY（當時經服務走不到，與修正 commit 的說明一致）
 - [ ] 合併 shan-skills PR（`feat/workflow-v3-phase3b`）
 
 ### 階段 4：技術顧問升級（可與 2、3 並行）
