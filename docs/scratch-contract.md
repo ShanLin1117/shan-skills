@@ -26,6 +26,9 @@
 | `verify-S<X>.json`、`verify-S<X>.log` | shan-implement（commit 後比對）、shan-code-review（比對；沒附驗證結果時以它代替）、使用者 | 由 `scripts/verify-stamp.sh` 產生，不手寫；重跑時舊檔自動改名為 `verify-S<X>.<舊 tree 前 8 碼>.json／.log` 保留 | 該棒收斂後保留作證據 |
 | `verify-S<X>.full.log` | 審查者、使用者 | 被包的驗證指令另有完整 log 時，由 shan-implement 在驗證結束後複製 | 同上 |
 | `acceptance-red.log` | 使用者、審查者、shan-acceptance（修訂時） | 由 shan-acceptance 的紅燈檢查產生，每次紅燈檢查覆寫 | 驗收棒收斂後保留作證據 |
+| `coord/<範圍代號>/state.json` | shan-coordinate（含換手後的新協調者）、使用者 | **只經 `scripts/coord-state.mjs` 寫**，不手改 | 範圍做完後保留作紀錄 |
+| `coord/<範圍代號>/state.md` | 使用者、新協調者 | 由腳本每次寫入時重新產生，不手改 | 同上 |
+| `coord/<範圍代號>/notes.md` | shan-coordinate（各任協調者） | 協調者追加：使用者或開工 brief 給的額外要求、逐筆紀錄 | 同上 |
 
 誰可以寫哪個檔，只看文末的「誰可以寫什麼」。
 
@@ -310,6 +313,14 @@ Spec 任務: 任務 1.3（S2）
 
 「問題」「兩案」「實作者傾向」「顧問獨立判斷」「顧問判定」這幾行的開頭字樣固定——盲測腳本 `scripts/advisor-blind-test.mjs` 靠它們抽題與比對。「兩案」只寫做法本身，不要在選項裡夾評語（「最小 patch」「正解」「須交回」），那會在盲測時洩題。
 
+## `coord/<範圍代號>/state.json` 與 `state.md`
+
+只在使用 `shan-coordinate` 時存在，放在**主 checkout** 的草稿區，一個範圍一個目錄（例 `coord/M2-01..M2-05/`），不和其他用途的檔案混放——`init` 發現目錄裡有其他檔案會提醒（各項目的 worktree 有自己的 `<slug>/`，狀態檔只有一份）。`state.json` 是協調者的唯一事實來源：範圍與模式、現任協調者、每個項目的棒次狀態、分支與 worktree、sub session 的回報、等人裁決的事與歷次裁決、項目閘門的 SHA 與核准。
+
+- **只經腳本寫**：`node <shan-skills>/scripts/coord-state.mjs <子指令> --dir <狀態目錄> …`。腳本會檢查狀態轉移（例如沒派出不能回報、棒次沒完成不能進閘門、核准的 SHA 要等於進閘門時的 SHA、遠端分支的 SHA 不等於核准的 SHA 不能標完成），拒絕時結束代碼 1；寫入成功時印一行結果
+- **sub session 的回報**：由 sub session 自己執行 `report`，欄位固定——`--status done` 必須附 `--commit`、`--stamp`（驗證印記）、`--review`（審查檔）；`failed`／`blocked` 必須附 `--reason`；選填 `--allow`（印記核對要放行的路徑，可重複）、`--listed`（列出級委派決策編號）、`--findings`（待使用者裁決的發現編號）、`--branch`、`--worktree`、`--risk`（升級後的風險）與 `--todo`（其他待使用者處理的事）。沒有另外的回報檔
+- **`state.md`** 給人與新協調者看：範圍、現任協調者、下一步、每個項目的風險與棒次、待同步 spec 的票數（有「spec 修訂文字」且未 resolved 的票）、等人裁決的事、各項目的分支與 worktree、全部裁決、最近的狀態轉移。換手時新協調者執行 `status` 就能接上
+
 ## `verify-S<X>.json`
 
 `shan-implement` 以 `scripts/verify-stamp.sh run` 包住完整驗證時產生，證明「即將 commit 的這份內容」驗證過；同名 `.log` 是驗證指令的完整輸出。**只由腳本寫，不手寫、不手改。** 主要欄位：
@@ -319,7 +330,7 @@ Spec 任務: 任務 1.3（S2）
 - `valid`、`invalid_reason`：驗證期間 index 變動或追蹤中的檔案被改時為 `false`
 - `untracked_count`、`untracked`：參與了驗證、但不在 index 的未追蹤檔
 
-比對用 `verify-stamp.sh check <印記> [--allow <glob>]… [commit]`：commit 的 tree 與 `tree` 相同（差異只在 `--allow` 放行的路徑也算）、`exit_code` 為 0、`valid` 為 `true`，才算相符。同一棒重跑驗證時，腳本先把舊印記與 log 改名為 `verify-S<X>.<舊 tree 前 8 碼>.json／.log` 保留，再寫新的；審查與交接引用的是最後一次，舊的留著讓前一輪的審查仍可比對。印記的 `.log` 只存被包指令的標準輸出；專案腳本另有完整 log 時，shan-implement 會把它複製成 `verify-S<X>.full.log`。
+比對用 `verify-stamp.sh check <印記> [--allow <glob>]… [--repo <路徑>] [commit]`（commit 預設在印記所在的 repo 解，所以在主 checkout 核對 worktree 裡的印記也不會比錯）：commit 的 tree 與 `tree` 相同（差異只在 `--allow` 放行的路徑也算）、`exit_code` 為 0、`valid` 為 `true`，才算相符。同一棒重跑驗證時，腳本先把舊印記與 log 改名為 `verify-S<X>.<舊 tree 前 8 碼>.json／.log` 保留，再寫新的；審查與交接引用的是最後一次，舊的留著讓前一輪的審查仍可比對。印記的 `.log` 只存被包指令的標準輸出；專案腳本另有完整 log 時，shan-implement 會把它複製成 `verify-S<X>.full.log`。
 
 ---
 
@@ -341,6 +352,8 @@ Spec 任務: 任務 1.3（S2）
 | shan-implement | `findings.md`、`issues/`、`session-map.md`（本體與修訂記錄）、`review-S<X>.md`、`auto-decisions.md`、`verify-S<X>.json` 與 `.log`（只經 `verify-stamp.sh`） | `grill.md`、`spec-draft/` |
 | shan-decision-advisor | **無**——只回報 | 全部 |
 | shan-code-review（fork 內） | **無**——只回報 | 全部 |
+| shan-coordinate | `coord/<範圍代號>/state.json`（只經 `coord-state.mjs`）、`notes.md`；`state.md` 由腳本產生 | 各項目 `<slug>/` 的所有檔案——由各棒的 sub session 寫 |
+| 被協調者派出的 sub session | 照它載入的 skill；另以 `coord-state.mjs report` 寫自己那一棒的回報 | 狀態檔的其他欄位 |
 | shan-code-review 的呼叫端 | `review-S<X>.md`、`findings.md`、`issues/`、`session-map.md`（本體與修訂記錄） | `grill.md`、`spec-draft/` |
 
 正式 spec 目錄不在此表內：**除了下面的例外，沒有任何 skill 可以寫**。由 harness 層的 hook 強制（見 `.shan/guard.yaml`）。

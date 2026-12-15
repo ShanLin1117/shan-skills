@@ -211,6 +211,10 @@ M1 的 13 則 🔴 大多落在幾類：log 外洩（P7，4 則）、預期內�
 | A-1 | commit 與 push | 本機 commit 自動；push 由 hook 擋下只由人做，在項目閘門一次 push |
 | A-2 | 自動模式的範圍 | 必須指定範圍，只在停下條件或範圍結束時找人 |
 | A-3 | 協調者換手 | 每完成一個 plan 項目就換手 |
+| 5-1 | sub session 自行開工（2026-12-14，使用者） | `shan-implement`、`shan-acceptance` 拿掉 `disable-model-invocation`，description 限定「使用者明確輸入或開工 brief 明文指名」才用；加回歸 eval |
+| 5-2 | 狀態與回報（2026-12-14，使用者） | 確定性狀態腳本記任務生命週期與回報：JSON 為準、自動產生 `state.md` 給人看；sub session 以腳本寫固定欄位的回報；協調者只讀腳本輸出，換手時新協調者讀狀態接上 |
+| 5-3 | 權限隔離（2026-12-14，使用者） | push 照舊由 `deny_push` 擋、只由人做；項目閘門的核准記下 commit SHA，之後多出任何 commit 就作廢重審。guard 依階段開關權限延後 |
+| 5-4 | spec 同步與 E-2（2026-12-14，使用者） | 以票為準、不另開 `pending-sync.md`：待同步的就是寫了「spec 修訂文字」、還沒 resolved 的票；協調者的狀態列出待同步張數 |
 
 結果：一個項目找人 3 次（風險分級、驗收條件清單、項目閘門含 push）。
 
@@ -393,6 +397,7 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 | 2026-12-14 | 計畫項目格式 | 採 2-4：階段 2 只定風險等級，寫在計畫項目上；驗收條件清單位置留到階段 3 | 三級分級適用所有項目，不少低風險項目不開 spec；驗收清單的形狀要等驗收棒設計才清楚 |
 | 2026-12-14 | 驗收先行的實作細節 | 採 1-4～1-9：清單放 spec 目錄 `acceptance.md`、新 skill `shan-acceptance`、停用標記＋只准刪標記、清單一行狀態控制鎖定、驗收棒編為 S0 並審查、實跑標的為 F1 | 中間棒次的驗證要能過、鎖定要只有人解得開、出題本身也要乾淨 context 把關 |
 | 2026-12-14 | 技術顧問的實作細節 | 採 4-4～4-7：分兩段呼叫去錨定、固定 `fable`、依影響分「列出／只記錄」、盲測做成腳本 | 一次給齊兩案與傾向會錨定；決策數變多後使用者讀不完，要把注意力留給有影響的 |
+| 2026-12-14 | 協調者的實作細節 | 採 5-1～5-4：sub session 依 brief 自行開工、確定性狀態腳本與固定欄位回報、核准綁 SHA、spec 同步以票為準 | M1 協調者的狀態全壓在 LLM 上而壓縮 13 次；每棒手動輸入指令讓自動模式名不副實 |
 
 ## 7. 新流程全貌（定案版）
 
@@ -525,8 +530,10 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 | 項目 | 檔案 | 來源 |
 |---|---|---|
 | 依本檔改寫協調規格 | `docs/coordinate-spec.md` | 第 4d、4g 節 |
-| 協調者 skill：前置批次、自動模式範圍、`start_session` 派工、回報檔、`state.md`、每項目換手、依風險的項目閘門、`pending-sync.md`、推播 | 新增 `skills/shan-coordinate/SKILL.md` | A-1～A-3、P-1、P-2、E-2 |
-| 回報檔、`state.md`、`pending-sync.md`、印記、驗收條件清單寫進草稿區契約 | `docs/scratch-contract.md` | 第 4d 節 |
+| 協調者 skill：前置批次、自動模式範圍、`start_session` 派工、回報、`state.md`、每項目換手、依風險的項目閘門、核准綁 SHA、推播 | 新增 `skills/shan-coordinate/SKILL.md` | A-1～A-3、P-1、P-2、5-2～5-4 |
+| 狀態腳本：任務生命週期、固定欄位回報、核准 SHA 比對、產生 `state.md` | 新增 `scripts/coord-state.mjs` 與測試 | 5-2、5-3 |
+| `shan-implement`、`shan-acceptance` 開放模型依 brief 呼叫 | 兩支 SKILL.md、README | 5-1 |
+| 狀態檔、回報寫進草稿區契約；逾時或工具故障時閘門的處置寫進 config K 節 | `docs/scratch-contract.md`、`skills/shan-setup/config-template.md` | 第 4d 節、借鏡項目 |
 | 回歸 eval：brief 指名時 sub session 自行呼叫 `shan-implement` | `evals/cases.md` | A-2 |
 
 ### 下個里程碑要觀察的指標
@@ -541,7 +548,7 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 
 - Antigravity 版：Claude Code 版改完並在 ai-nexus 跑過一次後再移植（第 4h 節）。
 
-## 9. 交接：目前進度與下一步（2026-12-14 更新）
+## 9. 交接：目前進度與下一步（2026-12-15 更新）
 
 新 session 接手時先看 [roadmap.md](./roadmap.md)，再讀本節，依需要回頭看第 6～8 節。進度勾選以 roadmap.md 為準，本節記的是分支與環境的細節。
 
@@ -560,6 +567,13 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 - 兩條的 MR 資訊在實跑 session（`local_e40d4806-a1f7-4267-888d-d120cd13b6c1`）的回覆裡；`deny_push` 會擋 agent，push 要使用者在自己的終端機執行。
 - 未追蹤的 `docs/discussions/DG-JWT-回覆*.md` 是使用者自己的檔，不要動、不要納入 commit。
 - config D 節仍缺「實跑驗證」欄，下一棒 `shan-implement` 會附上建議的一行請使用者貼上。
+
+**2026-12-15 補充（階段 5 實跑後）**
+
+- shan-skills `feat/workflow-v3-phase5`（從 `master` 分出，階段 4 已合併為 PR #15）：協調者 skill、狀態腳本與依實跑報告的修正，**push 前先問使用者**；commit 訊息照通用描述的規則。
+- ai-nexus 實跑：協調者 #1 `local_1501815e…`、#2 `local_b6ac774a…`；M2-00f `claude/m2-00f-web-id-method-ref-3379bc`（遠端 `396cebf`）、M2-00g `claude/m2-00g-date-adapter-whitelist-907540`（遠端 `e15ea13`，疊在 M2-00f 上），都已 push、狀態 done。MR 先開 M2-00f，合併後再開 M2-00g。報告與狀態檔在主 checkout 的 `.scratch/coordinator/`（實跑時的舊慣例；之後改 `.scratch/coord/<範圍代號>/`）。
+- 報告裡留給使用者決定、這次沒改的：沒有。閘門就緒是否推播已定案為「範圍內工作停下時推播一次」；回報後使用者在 sub session 問閘門的事，請他到協調者回覆；狀態目錄改為一個範圍一個。
+- 本機未合併的 `feat/implement-model-invocation`（`209c0a9`）的想法已在階段 5 重新實作（5-1），分支仍保留，刪不刪由使用者決定。
 
 **2026-12-14 補充（階段 4 完成後）**
 

@@ -129,5 +129,20 @@ expect("找不到印記時 check 不符並列出現有印記", r.status === 1 &&
 r = sh();
 expect("沒有子指令時為用法錯誤（2）", r.status === 2, show(r));
 
+// 8. 在主 checkout 核對 worktree 裡的印記：預設以印記所在的 repo 解 HEAD，--repo 可覆寫
+const WT = path.join(SB, "..", `shan-stamp-wt-${process.pid}`);
+process.on("exit", () => rmSync(WT, { recursive: true, force: true }));
+git("worktree", "add", "-q", "-b", "wt-branch", WT);
+const wtStamp = path.join(WT, ".scratch", "wt.json");
+appendFileSync(path.join(WT, "a.txt"), "worktree change\n");
+spawnSync("git", ["-C", WT, "add", "a.txt"]);
+r = spawnSync("bash", [SCRIPT, "run", wtStamp, "--", "bash", "-c", "exit 0"], { cwd: WT, encoding: "utf8" });
+expect("worktree 內 run 通過", r.status === 0, show(r));
+spawnSync("git", ["-C", WT, "commit", "-q", "-m", "worktree change"]);
+r = sh("check", wtStamp);
+expect("在主 checkout 執行 check 時，以印記所在的 worktree 比對", r.status === 0 && r.stdout.includes("相符") && r.stdout.includes("shan-stamp-wt-"), show(r));
+r = sh("check", wtStamp, "--repo", SB);
+expect("--repo 指向主 checkout 時比對主 checkout 的 HEAD（不符）", r.status === 1 && r.stdout.includes("不符"), show(r));
+
 console.log(fails === 0 ? "\n全部通過" : `\n失敗 ${fails} 項`);
 process.exit(fails === 0 ? 0 : 1);

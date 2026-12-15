@@ -1,7 +1,6 @@
 ---
 name: shan-acceptance
-description: 驗收棒（地圖上的 S0）——spec 定案後、實作開始前，只讀 spec 與測試共用元件，在對外邊界（HTTP、畫面、指令）寫驗收測試、跑紅燈檢查、加停用標記，產出驗收條件清單 acceptance.md 與 demo.md，經使用者審清單後 commit、審查、鎖定。也處理驗收票裁決後的修訂。當使用者說「寫驗收」「驗收棒」「做 S0」「shan-acceptance」，或 shan-plan 地圖的第一棒是驗收棒時使用。實作用 shan-implement，排計畫用 shan-plan，審 spec 用 shan-spec-qa。
-disable-model-invocation: true
+description: 驗收棒（地圖上的 S0）——spec 定案後、實作開始前，只讀 spec 與測試共用元件，在對外邊界（HTTP、畫面、指令）寫驗收測試、跑紅燈檢查、加停用標記，產出驗收條件清單 acceptance.md 與 demo.md，經使用者審清單後 commit、審查、鎖定。也處理驗收票裁決後的修訂。只在兩種情況使用：使用者明確輸入 /shan-skills:shan-acceptance，或 session 的開工 brief 明文指名以 shan-acceptance 做某個項目的驗收棒（協調者 shan-coordinate 派工時就是這樣寫）。對話裡提到「驗收」「寫測試」不算明確呼叫，不要自行選用。實作用 shan-implement，排計畫用 shan-plan，審 spec 用 shan-spec-qa。
 ---
 
 # Shan Acceptance — 驗收棒
@@ -199,7 +198,7 @@ bash "${CLAUDE_SKILL_DIR}/../../scripts/verify-stamp.sh" check <草稿區>/<slug
    - `review-S0.md`：第 1 輪的判定、已修正、已裁決不修、有異議；「實跑驗證」寫不適用與理由；交接寫第 2 輪要不要跑
    - `findings.md`：寫驗收時查到、會影響實作的事實（例如某個錯誤代碼 design 只寫了名稱，實作要對齊）
    - `session-map.md`：S0 標為完成；地圖與現況不符就改並追加修訂記錄
-4. 報告本棒結束：清單幾條（HTTP N、畫面 N、指令 N）、紅燈 N／先綠 N、鎖定的檔案、下一棒是 S1。**回報開頭寫一句可以直接轉交的話**：「S0 完成：清單鎖定於 `<commit>`，A1～AN；第 2 輪<要跑（指令…）／不跑>；下一棒 S1」。本 session 若是由別的 session 開出來的（協調流程），這段回報就是交回去的內容，**不必等使用者說「通知主 session」**
+4. 報告本棒結束：清單幾條（HTTP N、畫面 N、指令 N）、紅燈 N／先綠 N、鎖定的檔案、下一棒是 S1。**回報開頭寫一句可以直接轉交的話**：「S0 完成：清單鎖定於 `<commit>`，A1～AN；第 2 輪<要跑（指令…）／不跑>；下一棒 S1」。本 session 若是由別的 session 開出來的（協調流程），這段回報就是交回去的內容，**不必等使用者說「通知主 session」**。開工 brief 附了**收尾回報**指令（由 `shan-coordinate` 派出）時，最後執行那行 `coord-state.mjs report --bar S0`：完成填 `--status done` 與鎖定 commit、印記 `verify-S0.json`、`review-S0.md`，以及 `--branch`、`--worktree`（本棒的分支與 worktree 絕對路徑）；停在使用者裁決就填 `blocked` 與 `--reason`。驗收棒在前置批次執行，清單閘門照常由使用者在本 session 核可
 
 ---
 

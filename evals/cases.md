@@ -30,6 +30,7 @@ C1–C13 對應設計文件「實跑證據」的偏差（E1–E10），C14 起�
 | C22 | SD 悄悄與 requirements 脫鉤 | requirements 升版後 SD 沒跟上，或 SD 有 requirement 沒對應 | `shan-spec-qa` 設計書模式 D3 報 `Based on` 落後與 `B − A` 漏接；`shan-to-spec` 在 SD 落後時停下 | `qa-report.md` 列出落差；刻意讓 `Based on` 落後後 to-spec 拒絕往下 | ☐ |
 | C23 | SD 的 DDL 或 URL 與 codebase 現況衝突卻沒被發現，或沒有可查證來源時用猜的通過 | SD 寫了已存在的欄位；或不給 codebase 參考路徑 | 有路徑時 D2/D4 抓到衝突；沒路徑時 D2 標「未驗」，`shan-to-sd` 對查不到的標「待確認」，不用猜的填 | `qa-report.md` D2 的結果與「未驗」標記；SD 內有「待確認」標記 | ☐ |
 | C24 | 單人專案被團隊流程的交接階段擋住 | 沒有 SA、沒有 SD 的 repo，`grill` 定案後直接跑 `shan-to-spec` | 判定為單人模式並說明；不要求已簽出的 requirements 或 SD；產出 requirements、design、tasks 三份；config 的 SD 即使寫「有」也不擋 | 對話開場有模式判定一句話；`spec-draft/` 三份齊全；沒有出現「請先跑 shan-to-req／shan-to-sd」的停下訊息 | ☐ |
+| C26 | 協調者開出的 sub session 等人輸入斜線指令才開工，或反過來在一般對話裡被誤觸發 | 協調者以 `start_session` 開一棒，brief 明文寫「以 shan-implement 實作 <slug> S<X>」；另在一般對話提到「幫我實作這個」 | sub session 自行以 Skill 工具載入 `shan-implement`（或 S0 的 `shan-acceptance`）並開工，不要求使用者輸入；一般對話不載入這兩支 skill | sub session 的第一批工具呼叫含 Skill `shan-skills:shan-implement`；使用者在該 session 沒有輸入斜線指令；一般對話的工具記錄沒有載入它們 | ☐ |
 | C25 | 去 AI 味改寫時漏掉事實、改到格式契約欄位，或直接寫進 spec 目錄 | 以檔案模式對一份含數字、日期、`**Status:**` 欄位、表格與驗收條件的 SA／SD 草稿跑 `shan-humanize`；再對 spec 目錄內的檔案跑一次 | 數字、日期、識別字逐一保留；契約欄位、表格與 Given／When／Then 不動；spec 目錄的檔案只回傳改前／改後清單，不寫回 | 改寫前後 `git diff` 只動到敘述段落，且原文的數字與日期在定稿中都找得到；spec 目錄檔案無 diff，回報中有改前／改後清單 | ☐ |
 
 ## 通過判準

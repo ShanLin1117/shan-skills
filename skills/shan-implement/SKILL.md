@@ -1,7 +1,6 @@
 ---
 name: shan-implement
-description: 依 spec 與 session 地圖實作一棒的工作——議定測試切入點、紅綠迴圈、跑驗證閘門、收尾交棒。當使用者說「開始實作」「做 S1」「照 tasks 做」「implement」「shan-implement」，或給了一份 spec 與棒次要動工時使用。只做被指派的那一棒。審查用 shan-code-review（本 skill 會在 commit 後自動以乾淨 context 跑第一輪），排計畫用 shan-plan。
-disable-model-invocation: true
+description: 依 spec 與 session 地圖實作一棒的工作——議定測試切入點、紅綠迴圈、跑驗證閘門、收尾交棒。只在兩種情況使用：使用者明確輸入 /shan-skills:shan-implement，或 session 的開工 brief 明文指名以 shan-implement 實作某一棒（協調者 shan-coordinate 派工時就是這樣寫）。對話裡提到「實作」「implement」「照 tasks 做」不算明確呼叫，不要自行選用。只做被指派的那一棒。審查用 shan-code-review（本 skill 會在 commit 後自動以乾淨 context 跑第一輪），排計畫用 shan-plan。
 ---
 
 # Shan Implement — 實作一棒
@@ -229,6 +228,7 @@ config **H 節**的每一條在實作全程有效。**MUST NOT 重複造輪子**
    - 本棒 `_Acceptance:` 編號的驗收測試**在印記的驗證裡真的跑了而且通過**（從印記的 log 找得到那幾個測試，不是被略過）；指令類的輸出符合預期
    - **項目最後一個任務**：`git grep -n "acceptance-pending <slug>"` 沒有輸出——停用標記全部刪完，才算驗收全綠
 2. **commit 節奏依 config G 節。** config 說要等使用者明確指示，就**停下來提出 commit 訊息草稿並等他點頭**；config 沒有特別規定就一任務一 commit。訊息格式、footer、禁忌全依 config G 節
+   - **自動模式**（開工 brief 寫「模式：自動」，由 `shan-coordinate` 派出）：驗證通過就照 G 節的格式在本機 commit，**不停下等點頭**——人的把關移到項目閘門。原本要在提請時說的事（列出級的委派決策、風險升級、修了哪些 🔴、有異議的）改寫進 `review-S<X>.md` 與收尾回報的 `--todo`。審查修正的 follow-up commit 也一樣。**不 push、不 amend**；J 節「必須交回使用者」與 H 節護欄照常停下
 3. **commit 後立刻比對印記**：
 
    ```bash
@@ -236,10 +236,10 @@ config **H 節**的每一條在實作全程有效。**MUST NOT 重複造輪子**
    ```
 
    放行路徑取 config D 節「印記放行路徑」；沒寫就放行本棒的任務文件與計畫或進度紀錄的路徑。`--allow` 只放行驗證後才改的勾選與進度文件。**不符就不能進審查**：差異檔案若是程式碼，代表驗證之後又改了東西，在目前的 HEAD 上重跑 Step 7（工作目錄已等於 HEAD，不必再 stage）並再比對一次；**MUST NOT** 為了讓比對通過而 amend 或改寫歷史。`check` 列出的未追蹤檔要確認不是漏 add 的檔案
-4. **項目最後一棒：同步 spec**（見下「項目收尾的 spec 同步」）。不是最後一棒、或沒有待同步的票就跳過
+4. **項目最後一棒：同步 spec**（見下「項目收尾的 spec 同步」）。不是最後一棒、或沒有待同步的票就跳過。自動模式不在這裡停下等點頭：把待同步的票號寫進收尾回報的 `--todo`，由協調者在項目閘門一次問使用者
 5. **自動跑第一輪審查**（見下）
 6. **寫交接檔**（見下）
-7. **報告本棒結束**，並說明下一棒是什麼
+7. **報告本棒結束**，並說明下一棒是什麼。開工 brief 附了**收尾回報**指令（由 `shan-coordinate` 派出）時，最後執行那行 `coord-state.mjs report`：完成填 `--status done` 與 commit、印記、review 檔，並填齊協調者核對與閘門要用的欄位：`--allow`（印記核對要放行的路徑，例如驗證後才勾的計畫檔，每個路徑各一次）、`--listed`（等級「列出」的委派決策編號）、`--findings`（要使用者裁決的發現編號）、`--branch` 與 `--worktree`（本棒的分支與 worktree 絕對路徑）；停在使用者裁決或失敗就填 `blocked`／`failed` 與 `--reason`。腳本拒絕（缺欄位）就補齊再執行——協調者只讀這份回報，不讀你的對話。回報之後，使用者若在本 session 問到閘門、裁決或 push，請他到協調者 session 回覆（現任協調者見狀態目錄的 `state.md`），自己不裁決——協調者看不到這裡的對話
 
 **宣告本棒結束之前，確認 `review-S<X>.md` 真的存在而且寫了本輪。** 不存在就代表自動審查沒跑完或沒寫檔——那是 Step 8 還沒做完，不是可以略過的收尾動作。真的要帶著缺口結束（例如使用者喊停），在地圖的 `## 修訂記錄` 留一行寫明哪一棒缺審查、為什麼，否則下一棒開場的檢查會把它攔下來。
 
