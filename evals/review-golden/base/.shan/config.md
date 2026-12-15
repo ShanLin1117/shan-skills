@@ -18,6 +18,7 @@
 
 - Java 21、Spring Boot 3.5、Spring Data JPA、Flyway、PostgreSQL
 - 完整驗證：`./mvnw verify`
+- **審查包**：`spring-boot boot=3.5 java=21 postgres=16`
 
 ## E. 測試
 
@@ -33,3 +34,10 @@
 - 不得重複造輪子：既有元件見 `CLAUDE.md`「禁止重複造輪子」表
 - log 不得含個資（姓名、電話、地址、Email）與請求本文
 - 預期內的業務錯誤一律轉成 `BusinessException`，回 4xx 與錯誤代碼，不得變成 500
+
+## K. 風險分級
+
+- **高**：權限與資料擁有者｜migration｜交易與鎖｜對外呼叫｜log 遮蔽
+- **低**：文件、測試以外不影響行為的改動
+- **中**：其餘
+- **可機器偵測的高風險路徑**：`.shan/guard.yaml` 的 `risk_high_paths`

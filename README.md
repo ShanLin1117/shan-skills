@@ -80,7 +80,7 @@ PG（程式專案）                                      handoff-in/
 | `shan-plan` | 把任務清單切成 session 邊界，產出地圖與每棒的開場 prompt | 任務數超過 3，要開始實作 |
 | `shan-acceptance` | 驗收棒（S0）：只讀 spec 與測試共用元件，在對外邊界寫驗收測試、跑紅燈檢查、加停用標記，產出 `acceptance.md` 與 `demo.md`；人審清單後 commit、自動審查、鎖定。實作期間 hook 鎖住驗收測試，只准刪停用標記；也處理驗收票裁決後的修訂 | 有 spec、有對外邊界的項目，實作開始前 |
 | `shan-implement` | 議定測試切入點 → 紅綠迴圈 → 驗證閘門 → 收尾交棒 → 自動審查。只做被指派的那一棒；有驗收清單時先解除本棒驗收測試的停用標記，讓它們轉綠 | 動工一棒 |
-| `shan-code-review` | 在 fork 出來的乾淨 context 平行 spawn 兩個面向審查 agent，並排回報、不跨面向重排、**只回報不動手** | 一棒 commit 之後（自動），或另開視窗做第 2 輪／最終把關 |
+| `shan-code-review` | 在 fork 出來的乾淨 context 平行 spawn 兩個面向審查 agent（高風險加開第三軸「執行期與安全」），並排回報、不跨面向重排、**只回報不動手** | 一棒 commit 之後（自動），或另開視窗做第 2 輪／最終把關 |
 | `shan-coordinate` | 協調者：依計畫檔把一段範圍做完——前置批次一次問完、一次一棒開 sub session 派給驗收棒與實作棒、核對回報證據、項目閘門（核准綁 commit SHA）、每個項目換手。狀態全經 `scripts/coord-state.mjs`；自己不寫程式、不審查、不 push | 要讓多個計畫項目自動往下跑（`auto <範圍>`），或一項一項派工 |
 | `shan-humanize` | 不在主流程上的輔助工具：依 26 項 AI 寫作痕跡清單改寫文字，保留事實與原意；格式契約與使用者範本優先於清單，程式碼、表格識別字、交接區塊不動，spec 目錄的檔案只列改前／改後不寫回 | 分析書、SD 草稿、PR 說明或文章讀起來太像 AI，要交付或發布前 |
 
@@ -157,6 +157,9 @@ node tests/verify-stamp-test.mjs
 node tests/risk-check-test.mjs
 node tests/advisor-blind-test-test.mjs
 node tests/coord-state-test.mjs
+node tests/stack-scan-test.mjs
+node tests/review-yellow-test.mjs
+node tests/backtest-test.mjs
 ```
 
 docx 轉換腳本另有測試（需要 `python-docx`，請裝在專案虛擬環境）：
@@ -171,16 +174,19 @@ skill 層的評測是手動清單，見 [evals/cases.md](./evals/cases.md)；審
 
 ```
 .claude-plugin/plugin.json      plugin manifest
-skills/shan-*/                  十四支 skill（shan-setup 含 config / guard 樣板、spec / 需求分析書 / SD 格式預設與 docx 對應樣板；shan-code-review 含兩個面向檢查清單；shan-humanize 含 26 項痕跡清單與上游 MIT 授權）
-agents/                         shan-review-standards、shan-review-intent、shan-decision-advisor
+skills/shan-*/                  十四支 skill（shan-setup 含 config / guard 樣板、spec / 需求分析書 / SD 格式預設與 docx 對應樣板；shan-code-review 含三個面向檢查清單與 Spring Boot 審查包；shan-humanize 含 26 項痕跡清單與上游 MIT 授權）
+agents/                         shan-review-standards、shan-review-intent、shan-review-runtime、shan-decision-advisor
 hooks/hooks.json                PreToolUse 註冊
-scripts/                        guard-protected-paths.sh、guard-git.sh、lib.sh、verify-stamp.sh、risk-check.sh、advisor-blind-test.mjs、coord-state.mjs
+scripts/                        guard-protected-paths.sh、guard-git.sh、lib.sh、verify-stamp.sh、risk-check.sh、advisor-blind-test.mjs、coord-state.mjs、stack-scan.mjs、review-yellow.mjs
 scripts/docx/                   md_to_docx.py、docx_dump.py（通用，不含專案知識）
 tests/guard-test.mjs            harness 層測試
 tests/verify-stamp-test.mjs     驗證印記測試
 tests/risk-check-test.mjs       高風險升級偵測測試
 tests/advisor-blind-test-test.mjs  技術顧問盲測腳本測試
 tests/coord-state-test.mjs      協調者狀態腳本測試
+tests/stack-scan-test.mjs       審查包快篩測試
+tests/review-yellow-test.mjs    累積已裁決不修彙整測試
+tests/backtest-test.mjs         時光機回測腳本測試
 tests/docx-test.py              docx 腳本測試
 WORKFLOW.md                     以一個具體功能走過完整流程的範例
 docs/scratch-contract.md        草稿區契約

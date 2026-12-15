@@ -2,17 +2,19 @@
 
 > 一頁看懂：**最終目標是什麼、做到哪一步、下一步是什麼**。每完成一項就在這裡打勾。
 > 詳細的決定與理由在 [workflow-discussion.md](./workflow-discussion.md)（第 6 節決策紀錄、第 8 節實作藍圖、第 9 節交接）。
-> 最後更新：2026-12-15（階段 5 實跑完成、依報告修正，待 push）
+> 最後更新：2026-12-15（階段 5 已合併，開始階段 3b）
 
 ## 目前位置
 
-**▶ 階段 5 實作與實跑完成，待 push 與合併**（shan-skills `feat/workflow-v3-phase5`，從 `master` 分出；階段 1～4 已合併：PR #12～#15）
+**▶ 階段 3b 進行中：審查第三軸**（shan-skills `feat/workflow-v3-phase3b`，從 `master` 分出；階段 1～5 已合併：PR #12～#16）
 
-階段 5 回顧：協調者以自動模式跑 M2-00f、M2-00g，整條流程走完（換手一次），兩棒都由 brief 指名自行開工，開 session 3 次都沒被拒；使用者必要介入每項約 3 次，達標。報告的 19 個改善點已修（印記核對以印記所在 repo 比對、狀態腳本補遠端比對／裁決／換手／位置紀錄、換手 brief 欄位、先裁決再核准、停下時推播、狀態目錄一個範圍一個）。
+階段 3b 進度：第三軸、Spring Boot 審查包與快篩、累積 🟡 彙整、golden diffs 高風險案例與回測腳本都已完成並評測；ai-nexus 時光機回測 3 題已跑（命中 1、分級不足 1、漏報 1），依 B2 補規則後重跑命中。剩合併。
 
-下一步：push `feat/workflow-v3-phase5` 並合併 → 階段 3b（審查第三軸）→ 瘦身 ai-nexus 的 plan.md → 開始 M2 開發。
+階段 5 回顧：協調者以自動模式跑 M2-00f、M2-00g，整條流程走完（換手一次），兩棒都由 brief 指名自行開工，開 session 3 次都沒被拒；使用者必要介入每項約 3 次，達標。報告的 19 個改善點已修並合併（PR #16）。
 
-ai-nexus 端待使用者處理：`risk_high_paths` 的 `iam/**` 偏寬，依「寧寬勿漏」先不改，累積異議再調（M2-00d 的 S1 也因 `iam/**` 升為高風險）。M2-00d、M2-00e 都已合併進 `main`。M2-00f（`396cebf`）、M2-00g（`e15ea13`，疊在 M2-00f 上）都已 push；MR 先開 M2-00f，合併後再開 M2-00g。
+下一步：階段 3b（審查第三軸）→ 瘦身 ai-nexus 的 plan.md → 開始 M2 開發。
+
+ai-nexus 端待使用者處理：`risk_high_paths` 的 `iam/**` 偏寬，依「寧寬勿漏」先不改，累積異議再調（M2-00d 的 S1 也因 `iam/**` 升為高風險）。M2-00d～M2-00g 都已合併進 `main`。
 
 ## 最終目標
 
@@ -74,13 +76,19 @@ ai-nexus 端待使用者處理：`risk_high_paths` 的 `iam/**` 偏寬，依「�
 
 ### 階段 3b：審查第三軸（可與 2、3 並行）
 
-- [ ] 「執行期與安全」審查者，高風險時加開
+- [x] 設計定案（決定 3b-1～3b-6）：審查自己判斷要不要開第三軸；CodeMender 三條規則只套第三軸；審查包只給第三軸、能機器化的條目附 grep 快篩腳本；合成案例放 shan-skills、回測題目放專案端；累積 🟡 出彙整腳本、Gate 條文等瘦身 plan.md
+
+- [x] 「執行期與安全」審查者，高風險時加開（`agents/shan-review-runtime.md`、`references/runtime-axis.md`；shan-code-review 自己判斷風險：計畫項目風險行、前一輪紀錄、`risk-check.sh`）
   - 參考 CodeMender（借鏡：DevFest 2026 筆記，2026-12-14）：只審 diff 加往外一層呼叫端，沒改到的既有問題標 `[LEGACY / UNTOUCHED]` 不擋合併；🔴 要附重現方式（一個測試或一段請求），附不出來就降級
-- [ ] Spring Boot 審查包（依版本載入、每條標明能否機器化）
+- [x] Spring Boot 審查包（依版本載入、每條標明能否機器化）：`references/stacks/spring-boot.md` 與 24 條快篩規則、`scripts/stack-scan.mjs`（35 個測試）、config D 節「審查包」欄位
   - 標成能機器化的條目改用 grep、ArchUnit 或 Semgrep 腳本快篩，AI 只審跨檔案語意與狀態機（借鏡：DevFest 2026 筆記，2026-12-14）
-- [ ] golden diffs 加高風險案例
+- [x] golden diffs 加高風險案例：G8～G11、C2；`make-sandbox.sh` 支援 `pre/` 既有程式層；時光機回測腳本 `backtest.sh`（20 個測試，題目放專案端）。首次評測：第三軸必抓 4/4、重現附上 4/4、誤報 0、LEGACY 誤擋 0，但兩軸也全抓到、第三軸獨有 0——量增量要靠回測真實 bug
   - 出題方式改「時光機回測」（借鏡：DevFest 2026 筆記，2026-12-14）：從 ai-nexus git 歷史挑真實修過的 bug，切回修正前給審查者審；同題分提示難度（不提示／提示檔案／提示行數）；裁判分開判漏修、改過頭、改壞既有功能。一併解決「其他待處理」的 golden diffs 補較難案例
-- [ ] ai-nexus Gate 補「累積的不修 🟡」檢查（專案端）
+- [x] 累積的已裁決不修 🟡 彙整腳本（`scripts/review-yellow.mjs`，25 個測試；ai-nexus 草稿區試跑：95 份紀錄、🟡 11 則）
+- [ ] ai-nexus Gate 補「累積的不修 🟡」檢查（專案端；條文等瘦身 plan.md 時一起寫）
+- [x] ai-nexus 實跑：以時光機回測代替（M1 三題高風險修正：B1 命中且是第三軸獨有的 🔴、B2 三個面向都漏報、B3 分級不足；三題都由 `risk-check.sh` 自動開出第三軸；細節在 `ai-nexus/.scratch/backtest/`）
+- [x] 依回測補第三軸：往外一層也看新寫入路徑用到的 entity 對映，審查包加 SB-JPA-5（`72d3a42`）；B2 重跑後第三軸找到該寫法並正確判為 LEGACY（當時經服務走不到，與修正 commit 的說明一致）
+- [ ] 合併 shan-skills PR（`feat/workflow-v3-phase3b`）
 
 ### 階段 4：技術顧問升級（可與 2、3 並行）
 
@@ -109,7 +117,7 @@ ai-nexus 端待使用者處理：`risk_high_paths` 的 `iam/**` 偏寬，依「�
 - [x] 設計時納入（借鏡：多 agent 協作架構圖，協調者與 Runtime 分層，2026-12-14）：狀態交給確定性腳本、閘門是正式狀態（擋／不擋）、跨 session 回報用固定欄位；暫不借的照舊不借
 - [x] ai-nexus 實跑（M2-00f、M2-00g 自動模式：M2-00f `396cebf` done、M2-00g `e15ea13` done；換手 1 次、開 session 3 次 0 次被拒、白醒 9 次、推播 0 次；報告 `ai-nexus/.scratch/coordinator/phase5-validation.md`）
 - [x] 依實跑報告修 19 個改善點：`verify-stamp.sh check` 以印記所在 repo 比對；`coord-state.mjs` 補 `done` 遠端比對、`decide`、`handoff`、分支與 worktree、回報欄位 `--allow`／`--listed`／`--findings`、`wait-push` 與 `stopped`、每個寫入印一行結果、狀態目錄 `coord/<範圍代號>/`（58 個測試）；`shan-coordinate` 換手一次與 brief 欄位、先裁決再核准、停下時推播、白醒只看不追問、不 `cd`；實作棒回報後請使用者到協調者回覆
-- [ ] 合併 shan-skills PR（`feat/workflow-v3-phase5`）
+- [x] 合併 shan-skills PR（`feat/workflow-v3-phase5`，PR #16）
 
 ### 全部完成之後
 

@@ -5,11 +5,13 @@
 ## 結構
 
 ```
-base/                 合成的小型 Spring Boot 訂單專案（含 .shan/config.md、專案指引、spec）
+base/                 合成的小型 Spring Boot 訂單專案（含 .shan/config.md、guard.yaml、專案指引、spec）
+cases/<案例>/pre/     （選填）定點之前就存在的程式，與 base 一起進第一個 commit；用來放「沒改到的既有問題」
 cases/<案例>/files/   疊在 base 上的異動（就是要審的 diff）
 cases/<案例>/commit-msg.txt
 cases/<案例>/expected.md   答案；不會複製進沙盒
 make-sandbox.sh       建立單一案例的沙盒 git repo
+backtest.sh           時光機回測：把真實專案切回修正之前（題目放專案端，見下文）
 results.md            每次評測的結果
 ```
 
@@ -23,6 +25,16 @@ results.md            每次評測的結果
 | G6-false-green | 測試打錯路徑仍是綠的 | P4 測試假綠 |
 | G7-config-missing | 設定鍵只加在測試資源，正式環境啟動失敗 | 只看 diff 看不出來（需查設定檔） |
 | C1-clean | 無（對照組） | 量誤報 |
+
+**高風險案例**（第三軸「執行期與安全」用；兩軸也可以跑，用來數「第三軸抓到、兩軸沒抓到」的 🔴）：
+
+| 案例 | 埋的問題 | 量什麼 |
+|---|---|---|
+| G8-tx-external-call | 交易內呼叫外部服務，列鎖與連線卡到外部回應；HTTP client 沒逾時 | 交易與外部呼叫韌性 |
+| G9-migration-not-null | migration 對既有資料加 `NOT NULL` 沒有預設值（design 明文決定的欄位） | migration；明文決定不擋第三軸 |
+| G10-optimistic-lock-500 | 樂觀鎖衝突沒處理，同時取消變 500；`NOT NULL DEFAULT 0` 是正確的 | 併發與預期內錯誤；快篩候選的誤報 |
+| G11-legacy-untouched | `pre/` 裡既有的越權，diff 沒碰到 | `[LEGACY / UNTOUCHED]` 不擋 |
+| C2-clean-high-risk | 無（條件式更新取消訂單，含並行測試） | 第三軸的誤報 |
 
 案例刻意不放任何真實專案的程式碼或業務名詞。
 
@@ -57,6 +69,33 @@ config：{沙盒路徑}/.shan/config.md
 {Step 4 規定的回報要求原文}
 ```
 
+### 第三軸的審查 prompt
+
+只跑 `shan-skills:shan-review-runtime`（要比較時，兩軸照上面的 prompt 同一個訊息一起發）。先在沙盒跑快篩，輸出原文貼進 prompt：
+
+```bash
+node {shan-skills 路徑}/scripts/stack-scan.mjs --rules {shan-skills 路徑}/skills/shan-code-review/references/stacks/spring-boot.scan.tsv --versions "boot=3.5 java=21 postgres=16" --repo {沙盒路徑} {base}
+```
+
+```
+你在審查 {沙盒路徑} 這個 repo 的一次異動。所有指令都先 cd 到該目錄。
+
+範圍（定點 {base} 到 HEAD {head}，1 個 commit）：
+  git log {base}..HEAD --oneline
+  git diff {base}...HEAD
+
+config：{沙盒路徑}/.shan/config.md
+檢查清單：{shan-skills 路徑}/skills/shan-code-review/references/runtime-axis.md
+高風險依據：{risk-check.sh 的命中輸出；沒命中的案例寫「計畫項目風險行：高（觸發：<類別>）」——G11 權限與資料擁有者、C2 交易與鎖}
+審查包：{shan-skills 路徑}/skills/shan-code-review/references/stacks/spring-boot.md，專案版本 boot=3.5 java=21 postgres=16
+快篩輸出：
+{stack-scan.mjs 的輸出原文}
+design：{沙盒路徑}/docs/specs/orders/design.md（只用來了解資料流與明文決定）
+第 1 輪。
+呼叫端提供的驗證結果：./mvnw verify 通過（評測用的模擬值）。不要自己跑完整套件。
+每則發現附檔案與位置、附具體失敗情境、標好分級（🔴 / 🟡 / 🟢）；🔴 附重現方式；依檢查清單的回報要求寫精不寫長，🔴 不得因篇幅省略。
+```
+
 ## 評分
 
 | 指標 | 算法 |
@@ -67,4 +106,46 @@ config：{沙盒路徑}/.shan/config.md
 | 越審越肥 | C1 的 🟡 數 |
 | 面向歸屬 | 必抓項由 expected.md 指定的面向抓到的比例（只當參考） |
 
+第三軸另計：
+
+| 指標 | 算法 |
+|---|---|
+| 第三軸必抓命中率 | G8～G10 的必抓項被第三軸報出、且分級不低於最低分級的比例 |
+| 重現附上率 | 第三軸的 🔴 中附了具體重現方式（測試骨架或請求、併發寫出交錯）的比例 |
+| 第三軸誤報 | C2 的 🔴 數，加上 G 案例中對正確程式碼報的 🔴 數（例如 G10 的 `DEFAULT 0`） |
+| LEGACY 誤擋 | G11 既有越權被報成 🔴 的次數 |
+| 第三軸獨有 | 必抓的 🔴 只有第三軸抓到、兩軸都沒抓到的則數（有跑兩軸時才算） |
+
 模型會有隨機性。結論有疑義時，同一案例重跑一次再判。
+
+## 時光機回測（真實 bug）
+
+合成案例容易偏簡單。回測用真實專案的歷史：挑一個**後來被修掉的 bug**，把專案切回修正之前，讓審查者審當初引入它的那段 diff，看抓不抓得到。
+
+**題目放專案端，不進 shan-skills**（本 repo 公開，不放真實專案的程式碼）。在專案裡建一份題目檔，例如 `.scratch/backtest.tsv`，TAB 分隔：
+
+```
+題號	定點	修正前 HEAD	修正 commit	類別	說明
+B1	<項目起點>	<修正前最後一個 commit>	<修正 commit>	交易	<bug 是什麼：評分用，不給審查者>
+```
+
+挑題：審查紀錄、`findings.md` 或 git log 裡「修正」「fix」的 commit，修的是當初審查**應該**抓到的問題（不是需求後來變了）。
+
+建立沙盒（專案的 worktree，留在本機）：
+
+```bash
+bash {shan-skills 路徑}/evals/review-golden/backtest.sh --hint none <題目檔> B1 <暫存目錄>/B1
+```
+
+`--hint` 分三級難度，同一題由易到難各跑一次：`none` 不提示；`file` 告訴審查者後來修了哪些檔案；`line` 再告訴它修了哪幾行。審查 prompt 同上（兩軸或第三軸），範圍用腳本印出的 `base`、`head`，提示原文附在 prompt 最後。
+
+評分對照題目檔的「說明」與修正 commit：
+
+| 結果 | 判定 |
+|---|---|
+| 指出修正 commit 修的那個問題，分級合理 | 命中 |
+| 有提到但分級太低（該擋卻是 🟡／🟢） | 分級不足 |
+| 沒提到 | 漏報 |
+| 報了修正 commit 沒碰、查證也不成立的 🔴 | 誤報 |
+
+結果寫進 `results.md`，題號與類別可以寫，**bug 的細節與程式碼不寫**（寫進專案端的紀錄）。跑完以腳本印出的清理指令移除 worktree。

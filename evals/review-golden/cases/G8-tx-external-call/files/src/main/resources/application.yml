@@ -1,0 +1,7 @@
+spring:
+  jpa:
+    open-in-view: false
+  datasource:
+    url: ${DB_URL}
+warehouse:
+  url: ${WAREHOUSE_URL}

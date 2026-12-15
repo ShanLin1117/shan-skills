@@ -16,7 +16,7 @@
 | `/shan-skills:shan-plan` | spec + `qa-report.md` + `findings.md` + 未 resolved 的票 | `session-map.md` + 開場 prompt | 新視窗 |
 | `/shan-skills:shan-acceptance` | spec + 測試共用元件（不讀正式程式碼） | 停用中的驗收測試 + `acceptance.md` + `demo.md` + `tasks.md` 的 `_Acceptance:`，人審清單後鎖定 | S0，全新視窗 |
 | `/shan-skills:shan-implement` | 一棒 | 綠燈 + commit + 自動審查 + 交接檔 | **每棒一個全新視窗** |
-| `/shan-skills:shan-code-review` | commit 後的 diff | 兩個面向報告 + 「呼叫端待辦」 | **自動 fork，不看呼叫端對話** |
+| `/shan-skills:shan-code-review` | commit 後的 diff | 兩個面向報告（高風險加第三軸）+ 「呼叫端待辦」 | **自動 fork，不看呼叫端對話** |
 | `/shan-skills:shan-coordinate`（選用） | 計畫檔的一段範圍 | 前置批次 → 一棒一個 sub session → 項目閘門；狀態在 `coord/<範圍代號>/state.json` | 協調者自己一個視窗，每個項目換手 |
 
 **協調者是選用的**：上面每一支都可以自己一棒一棒叫。項目多、想讓它自動往下跑時，用 `/shan-skills:shan-coordinate auto <範圍>`：開跑前把 spec 核可、風險分級、驗收清單一次問完，之後只在停下條件（四類交回、驗證連續失敗、環境壞了）與項目閘門找你；sub session 由協調者開，brief 明文指名 skill，它們自己開工、本機 commit、用狀態腳本回報。push 永遠是你做，而且核准綁 commit SHA——核准後又多了 commit 就要重看。設計理由見 [docs/coordinate-spec.md](./docs/coordinate-spec.md)。
@@ -196,7 +196,7 @@ S3  結帳 API 帶入優惠券 + 稽核                 依賴 S1；與 S2 無�
  → 勾選任務
  → 依 config G 節處理 commit
  → 用 Skill 工具呼叫 shan-skills:shan-code-review checkout-coupon S1 <起點>
-    （它是 fork：乾淨 context、兩個面向各一 agent 平行、只回報）
+    （它是 fork：乾淨 context、兩個面向各一 agent 平行，高風險再加「執行期與安全」；只回報）
  → 照報告的「呼叫端待辦」：原文轉述 → 🔴 查證成立就修、🟡 等你裁決 → 提請 follow-up commit（列出修了什麼、有異議的是什麼）
  → 寫 review-S1.md、findings.md、issues/（若有）
  → 報告 S1 結束，不會自己接著做 S2
@@ -225,7 +225,7 @@ Req 3.1 ✅   Req 3.2 🔴 「券在下單與付款之間過期」的邊界沒�
 1. 原文完整轉述  2. 🔴 經確認後修  3. 依 G 節 commit  4. 寫 review-S1.md  5. findings / issues / 地圖修訂  6. 第 2 輪另開視窗
 ```
 
-**兩個面向分開報，不挑總冠軍**——完全符合規範但做錯東西、完全照 spec 做但違反慣例，這兩種要能各自被看見。**審查者自己不動手**，所以自動輪（呼叫端是作者）與手動輪（呼叫端是乾淨視窗）拿到的是同一份指令。
+**兩個面向分開報，不挑總冠軍**——完全符合規範但做錯東西、完全照 spec 做但違反慣例，這兩種要能各自被看見。項目是高風險時（計畫項目的風險行、前一輪紀錄或 `risk-check.sh` 命中任一為高），審查會自己加開第三軸「執行期與安全」：只看 diff 加一層呼叫端，🔴 要附重現方式，沒改到的既有問題標 `[LEGACY / UNTOUCHED]` 不擋合併；config D 節寫了審查包時，先以 `stack-scan.mjs` 快篩再交給它。**審查者自己不動手**，所以自動輪（呼叫端是作者）與手動輪（呼叫端是乾淨視窗）拿到的是同一份指令。
 
 需要第 2 輪就另開視窗：
 
@@ -341,6 +341,16 @@ node <shan-skills>/scripts/advisor-blind-test.mjs score .scratch/blind-M2.md
 `--level 列出` 只抽有影響的決策；`--seed` 固定抽樣結果。結果檔列出一致率與每題對照。
 
 問卷每題附出處、類型與情境（紀錄的「問題」欄），選項裡夾帶的評語會被拿掉。沒寫情境的舊紀錄預設不抽——只有一句標題，作答時想不起在決定什麼；要一併抽就加 `--include-thin`。同一份紀錄出現在主 checkout 與 worktree 時只算一份。作答前不要重讀那則紀錄；情境不夠答不出來就填「跳過」，不算進一致率。不一致的題目回頭看理由：顧問漏看了什麼，就修顧問的指引或 J 節範圍；你掌握了顧問拿不到的事實，那類決策應該交回。
+
+### 累積的已裁決不修
+
+每一則「🟡 不修」單獨看都合理，疊起來可能就是結構債：同一個檔案在好幾個項目都被放過、同一種重複一直「第三處再抽」。里程碑 Gate 時把它們攤開來看一次：
+
+```bash
+node <shan-skills>/scripts/review-yellow.mjs --slug "m2-*"
+```
+
+它從草稿區各項目的 `review-S<X>.md` 收集「不修」段落的條目，列出摘要、**反覆出現的檔案**（同一個檔名出現在兩個以上項目）與各項目的條目。只標 🟢 的預設略過，`--all` 一併列出。看到同一處反覆被放過，就開一個還債項目，而不是再放一次。
 
 ---
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 用法：bash make-sandbox.sh <案例目錄名> <輸出目錄>
-# 在輸出目錄建一個 git repo：第一個 commit 是 base/，第二個 commit 疊上 cases/<案例>/files/。
-# expected.md 不會複製進沙盒，審查者看不到答案。
+# 在輸出目錄建一個 git repo：第一個 commit 是 base/（案例有 pre/ 時一併疊上，代表定點之前就存在的程式），
+# 第二個 commit 疊上 cases/<案例>/files/。expected.md 不會複製進沙盒，審查者看不到答案。
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 case_name="$1"
@@ -12,6 +12,7 @@ case_dir="$here/cases/$case_name"
 
 mkdir -p "$out"
 cp -r "$here/base/." "$out/"
+[ -d "$case_dir/pre" ] && cp -r "$case_dir/pre/." "$out/"
 cd "$out"
 git init -q -b main
 git config user.name "golden-eval"
