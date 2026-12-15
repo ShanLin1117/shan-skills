@@ -2,6 +2,8 @@
 
 給 [Claude Code](https://claude.com/claude-code) 用的一套 AI 開發工作流 plugin，從「還沒成形的想法」一路帶到「審查過的程式碼」（Google Antigravity 原生版見 [antigravity/README.md](./antigravity/README.md)）。
 
+![SHAN-SKILLS AI 開發團隊辦公室](./docs/images/shan-skills-team-office.jpg)
+
 大多數 AI coding skill 都會長進專案裡：寫死框架版本、目錄路徑、測試基底類別、commit 慣例。換一個專案就得整套重寫。**這套的做法相反——skill 本體一個專案字眼都沒有，所有 repo 專屬的事實住在該 repo 的 `.shan/config.md`。** 同一套 skill 因此可以跨專案帶著走，而每個專案仍然拿到符合自己慣例的行為。
 
 除了 skill 本身，另有兩層機制讓流程可靠：**草稿區契約**定義跨 session 的狀態怎麼交接；**harness 層**由 hook 擋下不該做的操作，不靠提示詞自律。
