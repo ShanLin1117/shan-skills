@@ -157,6 +157,7 @@ node tests/verify-stamp-test.mjs
 node tests/risk-check-test.mjs
 node tests/advisor-blind-test-test.mjs
 node tests/coord-state-test.mjs
+node tests/stack-scan-test.mjs
 ```
 
 docx 轉換腳本另有測試（需要 `python-docx`，請裝在專案虛擬環境）：
@@ -171,16 +172,17 @@ skill 層的評測是手動清單，見 [evals/cases.md](./evals/cases.md)；審
 
 ```
 .claude-plugin/plugin.json      plugin manifest
-skills/shan-*/                  十四支 skill（shan-setup 含 config / guard 樣板、spec / 需求分析書 / SD 格式預設與 docx 對應樣板；shan-code-review 含兩個面向檢查清單；shan-humanize 含 26 項痕跡清單與上游 MIT 授權）
+skills/shan-*/                  十四支 skill（shan-setup 含 config / guard 樣板、spec / 需求分析書 / SD 格式預設與 docx 對應樣板；shan-code-review 含三個面向檢查清單與 Spring Boot 審查包；shan-humanize 含 26 項痕跡清單與上游 MIT 授權）
 agents/                         shan-review-standards、shan-review-intent、shan-review-runtime、shan-decision-advisor
 hooks/hooks.json                PreToolUse 註冊
-scripts/                        guard-protected-paths.sh、guard-git.sh、lib.sh、verify-stamp.sh、risk-check.sh、advisor-blind-test.mjs、coord-state.mjs
+scripts/                        guard-protected-paths.sh、guard-git.sh、lib.sh、verify-stamp.sh、risk-check.sh、advisor-blind-test.mjs、coord-state.mjs、stack-scan.mjs
 scripts/docx/                   md_to_docx.py、docx_dump.py（通用，不含專案知識）
 tests/guard-test.mjs            harness 層測試
 tests/verify-stamp-test.mjs     驗證印記測試
 tests/risk-check-test.mjs       高風險升級偵測測試
 tests/advisor-blind-test-test.mjs  技術顧問盲測腳本測試
 tests/coord-state-test.mjs      協調者狀態腳本測試
+tests/stack-scan-test.mjs       審查包快篩測試
 tests/docx-test.py              docx 腳本測試
 WORKFLOW.md                     以一個具體功能走過完整流程的範例
 docs/scratch-contract.md        草稿區契約
