@@ -6,7 +6,7 @@
 
 **能機器化的交給機器。** 「機器化」欄：
 
-- **快篩**：`spring-boot.scan.tsv` 有對應的 grep 規則，`scripts/stack-scan.mjs` 只對 diff 新增的行跑，命中是**候選**。你逐條判斷成不成立，力氣放在快篩看不到的跨檔案語意
+- **快篩**：`spring-boot.scan.tsv` 有對應的 grep 規則，`scripts/stack-scan.mjs` 只對 diff 新增的行跑（執行期條目只看 `src/main`，測試條目只看 `src/test`），命中是**候選**。你逐條判斷成不成立，力氣放在快篩看不到的跨檔案語意
 - **建議晉升**：可以寫成 ArchUnit 或 Semgrep 規則，由專案自己加進建置。同一個問題在審查中反覆出現，就在報告建議呼叫端晉升（記進 `findings.md`），之後由機器擋
 - **語意**：要讀懂資料流、狀態或呼叫順序才判斷得了，只能人審
 

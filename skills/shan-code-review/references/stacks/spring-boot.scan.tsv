@@ -1,25 +1,25 @@
 # Spring Boot 審查包的快篩規則，由 scripts/stack-scan.mjs 讀取。條目說明在 spring-boot.md，代號一一對應。
 # 欄位以 TAB 分隔：代號、檔案 glob、適用、regex、說明。只比對 diff 新增的行；命中只是候選，由第三軸判斷成不成立。
 代號	檔案 glob	適用	regex	說明
-SB-TX-2	**/*.java	-	^(?!\s*import\b).*\b(RestClient|RestTemplate|WebClient|HttpClient|KafkaTemplate|RabbitTemplate|JavaMailSender)\b	外部呼叫：確認不在交易內、有逾時
-SB-CC-1	**/*.java	-	\bsynchronized\b	synchronized：虛擬執行緒在 JDK 24 前會被釘住；多實例時也不是鎖
-SB-CC-2	**/*.java	-	@Scheduled\b	排程：多實例同時執行會不會重複
-SB-CC-3	**/*.java	-	CompletableFuture\.(supply|run)Async\(|\.parallelStream\(\)	非同步：確認指定 executor 並帶上使用者、租戶、追蹤上下文
-SB-CC-4	**/*.java	-	\b(Inheritable)?ThreadLocal\b	ThreadLocal：執行緒池重用時有沒有清除
-SB-JPA-1	**/*.java	-	FetchType\.EAGER	EAGER 載入：N+1 與過量載入
-SB-JPA-2	**/*.java	-	@Lock\(|LockModeType\.|@Version\b	鎖：取得順序、逾時、衝突的處理
-SB-JPA-3	**/*.java	-	@Modifying\b	批次更新：持久化上下文是否需要清除、有沒有繞過稽核與樂觀鎖
-SB-SEC-1	**/*.java	-	(?i)(createQuery|createNativeQuery|@Query|query|queryForObject|queryForList|update|execute)\s*\(\s*"[^"]*"\s*\+	字串拼接 SQL：注入
-SB-SEC-2	**/*.java	-	permitAll\(\)	permitAll：確認這個路徑真的不需要認證
-SB-SEC-3	**/*.java	-	csrf\([^)]*disable	關閉 CSRF：確認沒有以 cookie 認證的狀態變更端點
-SB-SEC-4	**/*.java	-	@CrossOrigin\b|allowedOrigin(Pattern)?s\(\s*"\*"	CORS 放寬
-SB-LOG-1	**/*.java	-	(?i)\blog(ger)?\.(trace|debug|info|warn|error)\(.*(password|passwd|secret|token|authorization|api.?key|credential)	log 可能帶機密
-SB-LOG-2	src/main/**/*.java	-	\.printStackTrace\(\)|System\.(out|err)\.print	printStackTrace／System.out：繞過 log 設定與遮蔽
-SB-ERR-1	**/*.java	-	catch\s*\(\s*(final\s+)?(Exception|Throwable|RuntimeException)\s+\w+\s*\)	過寬的 catch：不同原因被當成同一種錯誤
-SB-ERR-2	**/*.java	-	^(?!\s*import\b).*DataIntegrityViolationException	約束衝突：是否對到正確的錯誤代碼，而不是一律當成同一種衝突或 500
-SB-EXT-1	**/*.java	-	new RestTemplate\(\)|RestClient\.(create|builder)\(|WebClient\.(create|builder)\(|HttpClient\.new(HttpClient|Builder)\(	新建 HTTP client：逾時、重試與冪等
-SB-TEST-1	src/test/**/*.java	boot>=3.4 boot<4	@(MockBean|SpyBean)\b	@MockBean／@SpyBean 已棄用（Boot 4 移除），改 @MockitoBean／@MockitoSpyBean
-SB-TEST-2	src/test/**/*.java	-	Thread\.sleep\(	測試裡 sleep：不穩定，改輪詢等待
+SB-TX-2	**/src/main/**/*.java	-	^(?!\s*import\b).*\b(RestClient|RestTemplate|WebClient|HttpClient|KafkaTemplate|RabbitTemplate|JavaMailSender)\b	外部呼叫：確認不在交易內、有逾時
+SB-CC-1	**/src/main/**/*.java	-	\bsynchronized\b	synchronized：虛擬執行緒在 JDK 24 前會被釘住；多實例時也不是鎖
+SB-CC-2	**/src/main/**/*.java	-	@Scheduled\b	排程：多實例同時執行會不會重複
+SB-CC-3	**/src/main/**/*.java	-	CompletableFuture\.(supply|run)Async\(|\.parallelStream\(\)	非同步：確認指定 executor 並帶上使用者、租戶、追蹤上下文
+SB-CC-4	**/src/main/**/*.java	-	\b(Inheritable)?ThreadLocal\b	ThreadLocal：執行緒池重用時有沒有清除
+SB-JPA-1	**/src/main/**/*.java	-	FetchType\.EAGER	EAGER 載入：N+1 與過量載入
+SB-JPA-2	**/src/main/**/*.java	-	@Lock\(|LockModeType\.|@Version\b	鎖：取得順序、逾時、衝突的處理
+SB-JPA-3	**/src/main/**/*.java	-	@Modifying\b	批次更新：持久化上下文是否需要清除、有沒有繞過稽核與樂觀鎖
+SB-SEC-1	**/src/main/**/*.java	-	(?i)(createQuery|createNativeQuery|@Query|query|queryForObject|queryForList|update|execute)\s*\(\s*"[^"]*"\s*\+	字串拼接 SQL：注入
+SB-SEC-2	**/src/main/**/*.java	-	permitAll\(\)	permitAll：確認這個路徑真的不需要認證
+SB-SEC-3	**/src/main/**/*.java	-	csrf\([^)]*disable	關閉 CSRF：確認沒有以 cookie 認證的狀態變更端點
+SB-SEC-4	**/src/main/**/*.java	-	@CrossOrigin\b|allowedOrigin(Pattern)?s\(\s*"\*"	CORS 放寬
+SB-LOG-1	**/src/main/**/*.java	-	(?i)\blog(ger)?\.(trace|debug|info|warn|error)\(.*(password|passwd|secret|token|authorization|api.?key|credential)	log 可能帶機密
+SB-LOG-2	**/src/main/**/*.java	-	\.printStackTrace\(\)|System\.(out|err)\.print	printStackTrace／System.out：繞過 log 設定與遮蔽
+SB-ERR-1	**/src/main/**/*.java	-	catch\s*\(\s*(final\s+)?(Exception|Throwable|RuntimeException)\s+\w+\s*\)	過寬的 catch：不同原因被當成同一種錯誤
+SB-ERR-2	**/src/main/**/*.java	-	^(?!\s*import\b).*DataIntegrityViolationException	約束衝突：是否對到正確的錯誤代碼，而不是一律當成同一種衝突或 500
+SB-EXT-1	**/src/main/**/*.java	-	new RestTemplate\(\)|RestClient\.(create|builder)\(|WebClient\.(create|builder)\(|HttpClient\.new(HttpClient|Builder)\(	新建 HTTP client：逾時、重試與冪等
+SB-TEST-1	**/src/test/**/*.java	boot>=3.4 boot<4	@(MockBean|SpyBean)\b	@MockBean／@SpyBean 已棄用（Boot 4 移除），改 @MockitoBean／@MockitoSpyBean
+SB-TEST-2	**/src/test/**/*.java	-	Thread\.sleep\(	測試裡 sleep：不穩定，改輪詢等待
 SB-MIG-1	**/db/migration/**/*.sql	-	(?i)\bnot\s+null\b	NOT NULL：既有資料是否成立、有沒有預設值或回填
 SB-MIG-2	**/db/migration/**/*.sql	-	(?i)\bdrop\s+(table|column)\b|\brename\s+(column|to)\b	刪除或改名：新舊版本並存時是否相容
 SB-MIG-3	**/db/migration/**/*.sql	postgres>=9	(?i)\bcreate\s+(unique\s+)?index\s+(?!concurrently)	建索引會鎖寫入：大表考慮 CONCURRENTLY（不能在交易內）
