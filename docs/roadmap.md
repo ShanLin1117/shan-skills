@@ -74,13 +74,18 @@ ai-nexus 端待使用者處理：`risk_high_paths` 的 `iam/**` 偏寬，依「�
 
 ### 階段 3b：審查第三軸（可與 2、3 並行）
 
+- [x] 設計定案（決定 3b-1～3b-6）：審查自己判斷要不要開第三軸；CodeMender 三條規則只套第三軸；審查包只給第三軸、能機器化的條目附 grep 快篩腳本；合成案例放 shan-skills、回測題目放專案端；累積 🟡 出彙整腳本、Gate 條文等瘦身 plan.md
+
 - [ ] 「執行期與安全」審查者，高風險時加開
   - 參考 CodeMender（借鏡：DevFest 2026 筆記，2026-12-14）：只審 diff 加往外一層呼叫端，沒改到的既有問題標 `[LEGACY / UNTOUCHED]` 不擋合併；🔴 要附重現方式（一個測試或一段請求），附不出來就降級
 - [ ] Spring Boot 審查包（依版本載入、每條標明能否機器化）
   - 標成能機器化的條目改用 grep、ArchUnit 或 Semgrep 腳本快篩，AI 只審跨檔案語意與狀態機（借鏡：DevFest 2026 筆記，2026-12-14）
 - [ ] golden diffs 加高風險案例
   - 出題方式改「時光機回測」（借鏡：DevFest 2026 筆記，2026-12-14）：從 ai-nexus git 歷史挑真實修過的 bug，切回修正前給審查者審；同題分提示難度（不提示／提示檔案／提示行數）；裁判分開判漏修、改過頭、改壞既有功能。一併解決「其他待處理」的 golden diffs 補較難案例
-- [ ] ai-nexus Gate 補「累積的不修 🟡」檢查（專案端）
+- [ ] 累積的已裁決不修 🟡 彙整腳本（`scripts/review-yellow.mjs`）
+- [ ] ai-nexus Gate 補「累積的不修 🟡」檢查（專案端；條文等瘦身 plan.md 時一起寫）
+- [ ] ai-nexus 實跑（高風險項目，確認第三軸開出來）
+- [ ] 合併 shan-skills PR（`feat/workflow-v3-phase3b`）
 
 ### 階段 4：技術顧問升級（可與 2、3 並行）
 

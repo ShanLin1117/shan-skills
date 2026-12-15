@@ -357,6 +357,12 @@ ai-nexus 7 份 design 共約 1,650 行，寫到 public record 的欄位、packag
 | R-2 | 審查的三個缺陷 | 字數上限改成密度規則（🔴 不得因字數省略）；規範面讀 `findings.md`，範圍問題交給需求面；規範面也要查呼叫端與對應設定檔、migration。排進階段 0 |
 | R-3 | 第三軸與審查包 | 高風險項目加開第三軸「執行期與安全」，觸發條件沿用風險分級；做 Spring Boot 審查包（依版本載入、每條標明能否機器化）給這一軸使用 |
 | R-4 | 評測與 Gate | 新增 golden diffs 評測；Gate 補「累積的不修 🟡」檢查 |
+| 3b-1 | 第三軸的觸發（2026-12-15，使用者） | 審查自己判，不靠呼叫端參數：讀計畫項目的風險行與上一輪 `review-S<X>.md` 的風險行，再對審查範圍跑 `risk-check.sh`，任一為高就加開。自動輪與手動輪行為一致 |
+| 3b-2 | CodeMender 三條規則（2026-12-15，使用者） | 只套第三軸：只審 diff 加往外一層呼叫端；沒改到的既有問題標 `[LEGACY / UNTOUCHED]`、不擋合併；🔴 要附重現方式，附不出來降為 🟡。用 golden diffs 看效果後再決定要不要擴大到兩軸 |
+| 3b-3 | 審查包的機器化（2026-12-15，使用者） | 條目附 grep 快篩規則，shan-skills 出腳本只對 diff 新增的行快篩，命中交給第三軸當候選；ArchUnit／Semgrep 標為「建議晉升到專案」，不在本階段做 |
+| 3b-4 | 審查包由誰讀（2026-12-15，使用者） | 只給第三軸；兩軸清單不變，既有評測基準不必重跑 |
+| 3b-5 | golden diffs 高風險案例（2026-12-15，使用者） | 合成的高風險案例放 shan-skills；時光機回測的做法與腳本放 shan-skills，回測題目清單放專案端（ai-nexus），不進公開 repo |
+| 3b-6 | 累積的不修 🟡（2026-12-15，使用者） | shan-skills 出彙整腳本，從各棒 `review-S<X>.md` 收集「已裁決不修」；專案 Gate 條文等瘦身 plan.md 時一起寫 |
 
 Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植。
 
@@ -512,11 +518,12 @@ Antigravity 版等 Claude Code 版改完、在 ai-nexus 跑過一次後再移植
 
 | 項目 | 檔案 | 來源 |
 |---|---|---|
-| 第三軸「執行期與安全」審查者：只在高風險觸發時開，與兩軸平行，結果一樣並排回報 | 新增 `agents/shan-review-runtime.md`、`skills/shan-code-review/references/runtime-axis.md`、`SKILL.md` | R-3 |
-| Spring Boot 審查包：依專案實際版本載入；每條標明能否機器化 | 新增 `skills/shan-code-review/references/stacks/spring-boot.md`；config D 節指明技術棧 | R-3 |
-| 加入 golden diffs 的高風險案例，確認第三軸有命中 | `evals/` | R-4 |
+| 第三軸「執行期與安全」審查者：只在高風險觸發時開（審查自己判），與兩軸平行，結果一樣並排回報；只審 diff 加一層呼叫端、既有問題標 `[LEGACY / UNTOUCHED]`、🔴 附重現 | 新增 `agents/shan-review-runtime.md`、`skills/shan-code-review/references/runtime-axis.md`、`SKILL.md`；草稿區契約「審查方式」行 | R-3、3b-1、3b-2 |
+| Spring Boot 審查包：依專案實際版本載入；每條標明能否機器化，能的附 grep 快篩 | 新增 `skills/shan-code-review/references/stacks/spring-boot.md` 與快篩規則、`scripts/stack-scan.mjs` 與測試；config D 節「審查包」欄位 | R-3、3b-3、3b-4 |
+| 累積的已裁決不修 🟡 彙整 | 新增 `scripts/review-yellow.mjs` 與測試 | R-4、3b-6 |
+| golden diffs 的高風險案例，確認第三軸有命中；時光機回測的做法與腳本 | `evals/review-golden/` | R-4、3b-5 |
 
-專案端（ai-nexus plan.md 0.6 節）：Gate 審查紀錄盤點補「累積的已裁決不修 🟡 是否疊成結構債」（R-4）。
+專案端（ai-nexus）：Gate 審查紀錄盤點補「累積的已裁決不修 🟡 是否疊成結構債」，條文在瘦身 plan.md 時一起寫（3b-6）；回測題目清單放專案端（3b-5）。
 
 ### 階段 4：技術顧問（可與階段 2、3 並行）
 
