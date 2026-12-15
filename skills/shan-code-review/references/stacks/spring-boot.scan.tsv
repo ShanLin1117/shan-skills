@@ -16,7 +16,7 @@ SB-SEC-4	**/*.java	-	@CrossOrigin\b|allowedOrigin(Pattern)?s\(\s*"\*"	CORS 放�
 SB-LOG-1	**/*.java	-	(?i)\blog(ger)?\.(trace|debug|info|warn|error)\(.*(password|passwd|secret|token|authorization|api.?key|credential)	log 可能帶機密
 SB-LOG-2	src/main/**/*.java	-	\.printStackTrace\(\)|System\.(out|err)\.print	printStackTrace／System.out：繞過 log 設定與遮蔽
 SB-ERR-1	**/*.java	-	catch\s*\(\s*(final\s+)?(Exception|Throwable|RuntimeException)\s+\w+\s*\)	過寬的 catch：不同原因被當成同一種錯誤
-SB-ERR-2	**/*.java	-	DataIntegrityViolationException	約束衝突：是否對到正確的錯誤代碼，而不是一律當成同一種衝突或 500
+SB-ERR-2	**/*.java	-	^(?!\s*import\b).*DataIntegrityViolationException	約束衝突：是否對到正確的錯誤代碼，而不是一律當成同一種衝突或 500
 SB-EXT-1	**/*.java	-	new RestTemplate\(\)|RestClient\.(create|builder)\(|WebClient\.(create|builder)\(|HttpClient\.new(HttpClient|Builder)\(	新建 HTTP client：逾時、重試與冪等
 SB-TEST-1	src/test/**/*.java	boot>=3.4 boot<4	@(MockBean|SpyBean)\b	@MockBean／@SpyBean 已棄用（Boot 4 移除），改 @MockitoBean／@MockitoSpyBean
 SB-TEST-2	src/test/**/*.java	-	Thread\.sleep\(	測試裡 sleep：不穩定，改輪詢等待
