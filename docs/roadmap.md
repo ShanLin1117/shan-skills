@@ -2,17 +2,17 @@
 
 > 一頁看懂：**最終目標是什麼、做到哪一步、下一步是什麼**。每完成一項就在這裡打勾。
 > 詳細的決定與理由在 [workflow-discussion.md](./workflow-discussion.md)（第 6 節決策紀錄、第 8 節實作藍圖、第 9 節交接）。
-> 最後更新：2026-12-15（階段 5 實跑完成、依報告修正，待 push）
+> 最後更新：2026-12-15（階段 5 已合併，開始階段 3b）
 
 ## 目前位置
 
-**▶ 階段 5 實作與實跑完成，待 push 與合併**（shan-skills `feat/workflow-v3-phase5`，從 `master` 分出；階段 1～4 已合併：PR #12～#15）
+**▶ 階段 3b 進行中：審查第三軸**（shan-skills `feat/workflow-v3-phase3b`，從 `master` 分出；階段 1～5 已合併：PR #12～#16）
 
-階段 5 回顧：協調者以自動模式跑 M2-00f、M2-00g，整條流程走完（換手一次），兩棒都由 brief 指名自行開工，開 session 3 次都沒被拒；使用者必要介入每項約 3 次，達標。報告的 19 個改善點已修（印記核對以印記所在 repo 比對、狀態腳本補遠端比對／裁決／換手／位置紀錄、換手 brief 欄位、先裁決再核准、停下時推播、狀態目錄一個範圍一個）。
+階段 5 回顧：協調者以自動模式跑 M2-00f、M2-00g，整條流程走完（換手一次），兩棒都由 brief 指名自行開工，開 session 3 次都沒被拒；使用者必要介入每項約 3 次，達標。報告的 19 個改善點已修並合併（PR #16）。
 
-下一步：push `feat/workflow-v3-phase5` 並合併 → 階段 3b（審查第三軸）→ 瘦身 ai-nexus 的 plan.md → 開始 M2 開發。
+下一步：階段 3b（審查第三軸）→ 瘦身 ai-nexus 的 plan.md → 開始 M2 開發。
 
-ai-nexus 端待使用者處理：`risk_high_paths` 的 `iam/**` 偏寬，依「寧寬勿漏」先不改，累積異議再調（M2-00d 的 S1 也因 `iam/**` 升為高風險）。M2-00d、M2-00e 都已合併進 `main`。M2-00f（`396cebf`）、M2-00g（`e15ea13`，疊在 M2-00f 上）都已 push；MR 先開 M2-00f，合併後再開 M2-00g。
+ai-nexus 端待使用者處理：`risk_high_paths` 的 `iam/**` 偏寬，依「寧寬勿漏」先不改，累積異議再調（M2-00d 的 S1 也因 `iam/**` 升為高風險）。M2-00d～M2-00g 都已合併進 `main`。
 
 ## 最終目標
 
@@ -109,7 +109,7 @@ ai-nexus 端待使用者處理：`risk_high_paths` 的 `iam/**` 偏寬，依「�
 - [x] 設計時納入（借鏡：多 agent 協作架構圖，協調者與 Runtime 分層，2026-12-14）：狀態交給確定性腳本、閘門是正式狀態（擋／不擋）、跨 session 回報用固定欄位；暫不借的照舊不借
 - [x] ai-nexus 實跑（M2-00f、M2-00g 自動模式：M2-00f `396cebf` done、M2-00g `e15ea13` done；換手 1 次、開 session 3 次 0 次被拒、白醒 9 次、推播 0 次；報告 `ai-nexus/.scratch/coordinator/phase5-validation.md`）
 - [x] 依實跑報告修 19 個改善點：`verify-stamp.sh check` 以印記所在 repo 比對；`coord-state.mjs` 補 `done` 遠端比對、`decide`、`handoff`、分支與 worktree、回報欄位 `--allow`／`--listed`／`--findings`、`wait-push` 與 `stopped`、每個寫入印一行結果、狀態目錄 `coord/<範圍代號>/`（58 個測試）；`shan-coordinate` 換手一次與 brief 欄位、先裁決再核准、停下時推播、白醒只看不追問、不 `cd`；實作棒回報後請使用者到協調者回覆
-- [ ] 合併 shan-skills PR（`feat/workflow-v3-phase5`）
+- [x] 合併 shan-skills PR（`feat/workflow-v3-phase5`，PR #16）
 
 ### 全部完成之後
 
