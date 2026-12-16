@@ -3,15 +3,22 @@
 # allowed_paths 優先——用來替受保護目錄下的少數可寫檔開洞（例如 tasks.md 的勾選）。
 
 # shellcheck source=lib.sh
-. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+case "${BASH_SOURCE[0]}" in */*) . "${BASH_SOURCE[0]%/*}/lib.sh" ;; *) . ./lib.sh ;; esac
 
-GUARD="$(guard_file)"
+guard_file; GUARD="$REPLY"
 [ -z "$GUARD" ] && exit 0
 
 FILE="$HOOK_FILE"   # lib.sh 已取出並把反斜線轉成斜線
 [ -z "$FILE" ] && exit 0
 
-ROOT="$(project_root)"
+# 清單在開 nocasematch 之前讀完
+guard_load "$GUARD"
+yaml_list acceptance_manifests;     MANIFEST_GLOBS=(${ITEMS[@]+"${ITEMS[@]}"})
+yaml_list allowed_paths;            ALLOWED=(${ITEMS[@]+"${ITEMS[@]}"})
+yaml_list protected_paths;          PROTECTED=(${ITEMS[@]+"${ITEMS[@]}"})
+yaml_list protected_existing_paths; PROTECTED_EXISTING=(${ITEMS[@]+"${ITEMS[@]}"})
+
+ROOT="$_SHAN_ROOT"
 REL="$FILE"
 shopt -s nocasematch
 case "$FILE" in
@@ -29,16 +36,26 @@ matches() {
 # 放在 allowed_paths 之前：開洞不能解開驗收鎖。
 PENDING_MARK="acceptance-pending"
 
-# 清單是否鎖定：有一行「鎖定：是」（容許清單符號與粗體）
-manifest_locked() {
-  tr -d '\r' < "$1" | grep -Eq '^[-*[:space:]]*(\*\*)?鎖定(\*\*)?[[:space:]]*(：|:)[[:space:]]*(\*\*)?是'
-}
-
-# 清單的「## 鎖定檔案」節裡，每行反引號包住的路徑
-manifest_files() {
-  tr -d '\r' < "$1" \
-    | sed -n '/^##[[:space:]]*鎖定檔案/,/^## /p' \
-    | sed -n -E 's/^[[:space:]]*[-*][[:space:]]+`([^`]+)`.*/\1/p'
+# 讀一份清單：有一行「鎖定：是」（容許清單符號與粗體）就把 LOCKED 設為 1，
+# 並把「## 鎖定檔案」節裡每行反引號包住的路徑放進陣列 LOCKED_FILES
+read_manifest() {
+  local line in=0
+  local lock='^[-*[:space:]]*(\*\*)?鎖定(\*\*)?[[:space:]]*(：|:)[[:space:]]*(\*\*)?是'
+  local start='^##[[:space:]]*鎖定檔案' end='^## ' item='^[[:space:]]*[-*][[:space:]]+`([^`]+)`'
+  LOCKED=0
+  LOCKED_FILES=()
+  read_lines "$1"
+  for line in ${LINES[@]+"${LINES[@]}"}; do
+    line="${line//$'\r'/}"
+    [ $LOCKED = 0 ] && [[ "$line" =~ $lock ]] && LOCKED=1
+    if [ $in = 0 ]; then
+      [[ "$line" =~ $start ]] && in=1
+    elif [[ "$line" =~ $end ]]; then
+      in=0
+    elif [[ "$line" =~ $item ]]; then
+      LOCKED_FILES+=("${BASH_REMATCH[1]}")
+    fi
+  done
 }
 
 # 這次寫入是否只刪除了停用標記行。Edit 與 MultiEdit 以外一律不算；沒有 node 無法判斷時也不算（拒絕並請使用者手動刪）
@@ -83,48 +100,44 @@ only_removes_pending_marks() {
 check_acceptance_lock() {
   local glob m mrel f
   shopt -s globstar nullglob nocaseglob
-  while IFS= read -r glob; do
-    [ -z "$glob" ] && continue
+  for glob in ${MANIFEST_GLOBS[@]+"${MANIFEST_GLOBS[@]}"}; do
     for m in "$ROOT"/$glob; do
       [ -f "$m" ] || continue
-      manifest_locked "$m" || continue
+      read_manifest "$m"
+      [ $LOCKED = 1 ] || continue
       mrel="${m#"$ROOT"/}"
       if matches "$mrel"; then
         deny "shan-guard：\`$REL\` 是鎖定中的驗收條件清單（寫著「鎖定：是」）。要修改驗收，由使用者用編輯器把那一行改成「鎖定：否（票 NN）」後交給 shan-acceptance；不要自己改。"
       fi
-      while IFS= read -r f; do
-        [ -z "$f" ] && continue
+      for f in ${LOCKED_FILES[@]+"${LOCKED_FILES[@]}"}; do
         matches "$f" || continue
         only_removes_pending_marks && return 0
         deny "shan-guard：\`$REL\` 是鎖定中的驗收測試（\`$mrel\` 寫著「鎖定：是」）。實作期間唯一允許的改法，是用 Edit 刪掉自己任務的 \`$PENDING_MARK\` 停用標記整行，其餘一律不改。認為驗收有錯：停下來在草稿區 issues/ 開驗收票，由顧問或使用者裁決；要修改驗收，由使用者把清單那一行改成「鎖定：否（票 NN）」後交給 shan-acceptance。"
-      done < <(manifest_files "$m")
+      done
     done
-  done < <(yaml_list "$GUARD" acceptance_manifests)
+  done
   shopt -u globstar nullglob nocaseglob
   return 0
 }
 check_acceptance_lock
 
-while IFS= read -r p; do
-  [ -z "$p" ] && continue
+for p in ${ALLOWED[@]+"${ALLOWED[@]}"}; do
   matches "$p" && exit 0
-done < <(yaml_list "$GUARD" allowed_paths)
+done
 
-while IFS= read -r p; do
-  [ -z "$p" ] && continue
+for p in ${PROTECTED[@]+"${PROTECTED[@]}"}; do
   if matches "$p"; then
     deny "shan-guard：\`$REL\` 命中受保護路徑 \`$p\`（.shan/guard.yaml）。這是 spec 層級或不可逆的檔案：停下來、在草稿區 issues/ 開票、告知使用者，不要改寫。若是使用者明確要求修改，請使用者暫時調整 guard.yaml 或以 SHAN_GUARD_OFF=1 啟動。"
   fi
-done < <(yaml_list "$GUARD" protected_paths)
+done
 
 # 只保護「已存在」的檔：新增同型檔（例如新的 migration 版號）放行
 ABS="$FILE"
 case "$ABS" in /*|[A-Za-z]:/*) ;; *) ABS="$ROOT/$FILE" ;; esac
-while IFS= read -r p; do
-  [ -z "$p" ] && continue
+for p in ${PROTECTED_EXISTING[@]+"${PROTECTED_EXISTING[@]}"}; do
   if matches "$p" && [ -e "$ABS" ]; then
     deny "shan-guard：\`$REL\` 是已存在的受保護檔（\`$p\`，.shan/guard.yaml 的 protected_existing_paths）。已套用的 migration 或已核可的文件不得修改，一律新增前向版本。若是使用者明確要求，請使用者暫時調整 guard.yaml 或以 SHAN_GUARD_OFF=1 啟動。"
   fi
-done < <(yaml_list "$GUARD" protected_existing_paths)
+done
 
 exit 0

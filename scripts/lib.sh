@@ -5,12 +5,15 @@
 #   - hook 的輸入是 stdin 的 JSON（tool_name / tool_input / cwd）
 #   - 任何自身錯誤一律放行（exit 0、不輸出），護欄不得因為自己壞掉而擋住工作
 #   - 拒絕時輸出 PreToolUse 的 permissionDecision JSON 並 exit 0
+#   - 常走的路徑不啟動子行程：$( )、管線、sed、grep、node 在 Windows 上每個要 0.1～0.3 秒，而 hook 每次寫檔與
+#     每個指令都跑。函式的結果放在 REPLY 或陣列，不用 $( ) 取
 
 set -u
 
-HOOK_INPUT="$(cat 2>/dev/null || true)"
+HOOK_INPUT=""
+IFS= read -r -d '' HOOK_INPUT || true
 
-# json_get <點路徑>：從 HOOK_INPUT 取字串值，例如 json_get tool_input.file_path
+# json_get <點路徑>：從 HOOK_INPUT 取字串值，例如 json_get tool_input.file_path。會啟動行程，只給 json_str 當後備
 # 優先用 node（Claude Code 的 npm 安裝必有），其次 jq，最後 sed 粗略比對
 json_get() {
   local path="$1"
@@ -46,6 +49,32 @@ json_str_bash() {
   REPLY="${REPLY//\\\//\/}"
 }
 
+# json_str <點路徑>：取字串值並還原跳脫，結果放在 REPLY。以最後一段當鍵名比對：字串內的引號一定被跳脫，
+# 所以 "鍵": 只會比對到真正的鍵。一般情況不啟動行程；內容太長（bash 的比對會變慢）或含 \uXXXX 才退回 json_get
+JSON_FAST_MAX=20000
+json_str() {
+  REPLY=""
+  local v bs=$'\001' re="\"${1##*.}\"[[:space:]]*:[[:space:]]*\"((\\\\.|[^\"\\\\])*)\""
+  if [[ "${HOOK_INPUT:0:JSON_FAST_MAX}" =~ $re ]]; then
+    v="${BASH_REMATCH[1]}"
+    case "$v" in *\\*) ;; *) REPLY="$v"; return 0 ;; esac
+    # 先把成對的反斜線換成控制字元（JSON 字串不會有未跳脫的控制字元），剩下的反斜線才是其他跳脫的開頭
+    v="${v//\\\\/$bs}"
+    case "$v" in
+      *\\u*) ;;
+      *)
+        v="${v//\\\"/\"}"; v="${v//\\\//\/}"
+        v="${v//\\n/$'\n'}"; v="${v//\\r/$'\r'}"; v="${v//\\t/$'\t'}"
+        v="${v//\\b/$'\b'}"; v="${v//\\f/$'\f'}"
+        REPLY="${v//$bs/\\}"
+        return 0 ;;
+    esac
+  elif [ "${#HOOK_INPUT}" -le "$JSON_FAST_MAX" ]; then
+    return 0
+  fi
+  REPLY="$(json_get "$1")"
+}
+
 # git_top <路徑>：往上找第一個含 .git 的目錄，結果放在 REPLY。不啟動 git：hook 每次寫檔與每個指令都跑，
 # 在 Windows 上一個行程就要大半秒
 git_top() {
@@ -71,13 +100,13 @@ git_common() {
 }
 
 # 這次寫入的檔案（Edit／Write／MultiEdit 的 file_path，NotebookEdit 的 notebook_path），反斜線轉斜線。
-# 輸入裡沒有這兩個鍵就不啟動 node（Bash／PowerShell 的 hook）
+# 輸入裡沒有這兩個鍵就不解析（Bash／PowerShell 的 hook）
 HOOK_FILE=""
 case "$HOOK_INPUT" in
   *'"file_path"'*|*'"notebook_path"'*)
-    HOOK_FILE="$(json_get tool_input.file_path)"
-    [ -z "$HOOK_FILE" ] && HOOK_FILE="$(json_get tool_input.notebook_path)"
-    HOOK_FILE="${HOOK_FILE//\\//}"
+    json_str tool_input.file_path
+    [ -z "$REPLY" ] && json_str tool_input.notebook_path
+    HOOK_FILE="${REPLY//\\//}"
     ;;
 esac
 
@@ -115,33 +144,59 @@ _resolve_root() {
   _SHAN_ROOT="$top${base:${#base_top}}"
 }
 
-# source 時直接算一次（不經 $( ) 子 shell）；之後 project_root 常在子 shell 裡呼叫
+# source 時算一次，之後直接用 _SHAN_ROOT
 _SHAN_ROOT=""
 _resolve_root
-project_root() {
-  printf '%s' "$_SHAN_ROOT"
-}
 
-# guard.yaml 路徑；不存在或全域停用時回傳空字串
+# guard.yaml 路徑放進 REPLY；不存在或全域停用時是空字串
 guard_file() {
+  REPLY=""
   [ "${SHAN_GUARD_OFF:-0}" = "1" ] && return 0
-  local f="$(project_root)/.shan/guard.yaml"
-  [ -f "$f" ] && printf '%s' "$f"
+  [ -f "$_SHAN_ROOT/.shan/guard.yaml" ] && REPLY="$_SHAN_ROOT/.shan/guard.yaml"
+  return 0
 }
 
-# yaml_list <檔> <頂層鍵>：列出該鍵底下「  - 值」的每一項，略過樣板佔位符 <...>
+# read_lines <檔>：整個檔案一行一個元素讀進陣列 LINES（不啟動行程；最後一行沒有換行也算）
+read_lines() {
+  local line
+  LINES=()
+  while IFS= read -r line || [ -n "$line" ]; do LINES+=("$line"); done < "$1"
+}
+
+# guard.yaml 的逐行內容，guard_load 讀一次，之後的 yaml_* 都用它，不重複讀檔
+GUARD_LINES=()
+guard_load() {
+  read_lines "$1"
+  GUARD_LINES=(${LINES[@]+"${LINES[@]}"})
+}
+
+# yaml_list <頂層鍵>：該鍵底下「  - 值」的每一項放進陣列 ITEMS，略過樣板佔位符 <...>。先呼叫 guard_load。
+# 要在 shopt -s nocasematch 之前呼叫，否則鍵名會變成不分大小寫
 yaml_list() {
-  local file="$1" key="$2"
-  sed -n -E "/^$key:[[:space:]]*(#.*)?$/,/^[^[:space:]#]/p" "$file" \
-    | sed -n -E 's/^[[:space:]]+-[[:space:]]*"?([^"#]*[^"#[:space:]])"?[[:space:]]*(#.*)?$/\1/p' \
-    | grep -v '^<' || true
+  local line in=0
+  local start="^$1:[[:space:]]*(#.*)?\$" end='^[^[:space:]#]'
+  local item='^[[:space:]]+-[[:space:]]*"?([^"#]*[^"#[:space:]])"?[[:space:]]*(#.*)?$'
+  ITEMS=()
+  for line in ${GUARD_LINES[@]+"${GUARD_LINES[@]}"}; do
+    if [ $in = 0 ]; then
+      [[ "$line" =~ $start ]] && in=1
+      continue
+    fi
+    if [[ "$line" =~ $end ]]; then in=0; continue; fi
+    [[ "$line" =~ $item ]] || continue
+    case "${BASH_REMATCH[1]}" in '<'*) ;; *) ITEMS+=("${BASH_REMATCH[1]}") ;; esac
+  done
 }
 
-# yaml_kv <檔> <鍵>：取第一個符合的純量值（任意縮排），去掉引號與行尾註解
+# yaml_kv <鍵>：第一個符合的純量值（任意縮排）放進 REPLY，去掉引號與行尾註解。先呼叫 guard_load
 yaml_kv() {
-  local file="$1" key="$2"
-  sed -n -E "s/^[[:space:]]*$key:[[:space:]]*\"?([^\"#]*[^\"#[:space:]])\"?[[:space:]]*(#.*)?$/\1/p" "$file" \
-    | head -1 | grep -v '^<' || true
+  local line re="^[[:space:]]*$1:[[:space:]]*\"?([^\"#]*[^\"#[:space:]])\"?[[:space:]]*(#.*)?\$"
+  REPLY=""
+  for line in ${GUARD_LINES[@]+"${GUARD_LINES[@]}"}; do
+    [[ "$line" =~ $re ]] || continue
+    case "${BASH_REMATCH[1]}" in '<'*) ;; *) REPLY="${BASH_REMATCH[1]}" ;; esac
+    return 0
+  done
 }
 
 # deny <理由>：輸出拒絕決定並結束

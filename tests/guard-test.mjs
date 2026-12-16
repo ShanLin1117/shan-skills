@@ -165,6 +165,19 @@ run("worktree：別的 repo 不換根（照舊用專案的 guard）", "allow", P
 git("worktree", "remove", "--force", WT);
 git("checkout", "-q", "master");
 
+// 輸入由 bash 內建解析；太長或含 \uXXXX 才退回 node，兩條路徑的判斷要一致
+const LONG = "x".repeat(30000);
+run("解析：指令含跳脫的引號、反斜線與換行仍拒絕", "deny", G, B('echo "a\\b\\"c"\n\techo C:\\new; git commit --amend'));
+run("解析：引號內的 git 字樣不因還原跳脫而誤判", "allow", G, B('echo "x \\" git push --force"'));
+run("解析：\\u 跳脫的指令仍拒絕", "deny", G, '{"tool_name":"Bash","tool_input":{"command":"\\u0067it commit --amend"}}');
+run("解析：超長指令仍拒絕", "deny", G, B("echo " + LONG + " && git commit --amend"));
+run("解析：超長內容排在 file_path 前面仍拒絕", "deny", P, { tool_name: "Write", tool_input: { content: LONG, file_path: path.join(SBW, ".kiro/specs/foo/design.md") } });
+run("解析：路徑含反斜線加 u 仍拒絕", "deny", P, W("\\.kiro\\steering\\use\\new\\table.md"));
+writeFileSync(guardPath, GUARD.replace(/\n/g, "\r\n"));
+run("guard.yaml 為 CRLF 時受保護路徑仍拒絕", "deny", P, W("\\.kiro\\specs\\foo\\design.md"));
+run("guard.yaml 為 CRLF 時 amend 仍拒絕", "deny", G, B("git commit --amend"));
+writeFileSync(guardPath, GUARD);
+
 run("壞 JSON 放行", "allow", G, "not json at all");
 run("空輸入放行", "allow", P, "");
 
