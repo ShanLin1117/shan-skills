@@ -50,7 +50,7 @@ sub session 的回報由**它自己**執行 `report`（固定欄位：棒次、c
 3. **額外要求記進共用檔**：使用者或開工 brief 給的、狀態檔裝不下的要求（例如要逐則記錄的觀察點、報告的格式與位置），寫進狀態目錄的 `notes.md` 開頭。只留在你的 brief 或 context 裡，換手後就斷了
 4. **新範圍**：參數是 `auto <範圍>` 或 `<範圍>`。`auto` **必須**有範圍（`M2-01..M2-05` 或逗號列舉），不接受「做到完」。讀計畫檔裡範圍內每個項目：
    - slug：有 spec 用 spec 目錄名，沒有就用計畫項目的草稿區慣例
-   - 棒次：有 spec 且跑過 `shan-plan` 就照 session 地圖（S0、S1…）；沒有 spec 的項目只有 `S1`
+   - 棒次：有 spec 且跑過 `shan-plan` 就照 session 地圖（S0、S1…；S0 列寫「不適用」就不登記 S0）；沒有 spec 的項目只有 `S1`
    - 風險：計畫項目的 `風險：` 行；沒寫就當「中」
    然後 `init`（狀態目錄 `<草稿區>/coord/<範圍代號>/`；知道自己的 session id 就帶 `--coordinator`）與逐項 `add-item`
 5. 確認主 checkout 的工作目錄狀態、外部服務（config D 節的驗證環境）可用；不可用就 `block --blocking` 停下
