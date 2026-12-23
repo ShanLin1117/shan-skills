@@ -1,6 +1,6 @@
 ---
 name: shan-setup
-description: 在一個 repo 裡跑一次，探索它的技術棧、路徑、測試與 commit 慣例（SA 的文件專案則探索文件目錄與需求格式），寫出 .shan/config.md 與 .shan/guard.yaml 供其餘 shan-* skill 與 hook 讀取；也負責建立與重做 Word 範本的 docx 對應檔。非 git、非程式碼的文件專案也適用。當使用者說「設定 shan skills」「這個專案要怎麼接」「shan-setup」，或在新 repo 第一次要用 shan-grill / shan-grill-sa / shan-to-req / shan-to-spec / shan-plan / shan-implement / shan-code-review 卻還沒有 .shan/config.md，config 版本過舊，或 Word 範本換了要重做 docx 對應時使用。
+description: 在一個 repo 裡跑一次，探索它的技術棧、路徑、測試與 commit 慣例（SA 的文件專案則探索文件目錄與需求格式），寫出 .shan/config.md 與 .shan/guard.yaml 供其餘 shan-* skill 與 hook 讀取；也負責建立與重做 Word 範本的 docx 對應檔。非 git、非程式碼的文件專案也適用。當使用者說「設定 shan skills」「這個專案要怎麼接」「shan-setup」，或在新 repo 第一次要用 shan-grill / shan-grill-sa / shan-to-req / shan-to-spec / shan-plan / shan-implement / shan-code-review 卻還沒有 .shan/config.md，config 版本過舊，shan-skills 更新後要補新欄位（「只補新欄位」），或 Word 範本換了要重做 docx 對應時使用。
 disable-model-invocation: true
 ---
 
@@ -42,6 +42,10 @@ disable-model-invocation: true
 ### 只重跑 docx 對應
 
 使用者說「只要重做 docx 對應」「Word 範本換了」「shan-setup docx」，**直接跳到下面「docx 對應子流程」**，不重跑探索與逐節確認，也不動 config 其他部分。
+
+### 只補新欄位
+
+使用者說「只補新欄位」「更新設定」「shan-setup update」，**直接跳到下面「補新欄位子流程」**，不重跑探索與逐節確認，也不動既有內容。前提是 `.shan/config.md` 存在且首行是 `<!-- shan-config: v2 -->`；不是就說明原因，改走完整流程。
 
 ---
 
@@ -209,6 +213,27 @@ disable-model-invocation: true
 
 **試寫的目標不必是現有檔案**：挑 `protected_paths` 的一條 glob，在它底下組一個**尚不存在**、且不符合 `allowed_paths` 的路徑（例如 `<目錄>/.shan-guard-probe.md`）試寫。`protected_paths` 不論檔案存在與否都攔，所以 SA 專案還沒有任何已釋出文件時照樣能驗；若被放行，確認沒有留下探針檔，有就刪掉。`protected_paths` 全是空的（例如全新專案還沒定路徑），驗證改為「確認 hook 載入」並如實告訴使用者沒驗到攔截。
 
+### 補新欄位子流程（shan-skills 更新後用）
+
+目標是幾分鐘內讓舊設定跟上新版樣板。**既有內容一個字都不改**，包括順序、註解與使用者自訂的欄位。做完第 5 步就結束：Step 3 的 hook 試寫、Step 4 與文末的完成條件是給完整流程用的，這裡不適用（例如 J 節建議不補，就不必寫「不適用」）。
+
+1. **比對**：`.shan/config.md` 對 [config-template.md](./config-template.md) 的 `<template>`，逐節比欄位名稱（粗體字）；`.shan/guard.yaml` 對 [guard-template.yaml](./guard-template.yaml)，比頂層鍵、`git:` 底下的鍵，以及 `protected_existing_paths` 裡 `.shan/` 的兩條。
+   - 只有「樣板有、專案沒有」才算缺。寫了「不適用」、值和樣板不同、名稱稍有出入但意思相同的，都不算；整節寫「不適用」的，該節欄位也不算（`sa` 輪廓的 D–G 同理）
+   - 樣板裡 `<例：…>` 的項目是範例，不是欄位；J 節當成一個欄位，K 節的「高、中、低、可機器偵測的高風險路徑」當成一個欄位
+   - 比對時看到這兩種情況，**另列在表後、不在這次處理**：欄位在但還沒選定（仍是 `A | B` 或 `<例：…>`）；`config.md` 與 `guard.yaml` 互相矛盾（例如受保護路徑對不上，等於沒保護到）
+   - `guard.yaml` 不存在時，不在這裡補建，告訴使用者要跑完整流程
+2. **只為缺的欄位查事實**：要專案事實才填得出來的（例如 `risk_high_paths` 的路徑），只查那幾項（「項目完成的依據」看有沒有 git remote）。只能從 config 既有內容抄來、沒有檔案可對照的，註明「抄自 config，未查證」；都查不到就寫「要使用者提供」，不猜。Step 1 的探索不重跑
+3. **一張表列完，一次問完**：欄位、現在沒寫等於什麼行為、建議補或不補、建議值。
+   - 沒寫時的行為照樣板的說明；`guard.yaml` 缺的鍵就是該項護欄沒有生效
+   - 預設行為已經合用的選填欄位，建議**不補**：少一行就少一個要維護的地方
+   - 補了會讓行為變嚴或變鬆的，明講差別（例如補 `deny_push` 之後 agent 不能 push；補 K 節之後高風險項目必跑第 2 輪）
+   - 有連動的一起列、一起補：K 節與 `risk_high_paths`；E 節「驗收先行」不是「關」時的 `acceptance_manifests`（缺了，清單鎖定就不會生效）
+   - 建議補 K 節時，列出高風險類別讓使用者增刪，並照 Step 2「K — 風險分級」講清楚代價
+   - 缺 `.shan/` 那兩條保護時，說明補了之後 agent 就不能再改這兩個檔；看得出是使用者刻意移除的，要問過才補
+   - 沒有缺就說「已是最新，不用補」，結束
+4. **寫入**：`protected_existing_paths` 已列入 `.shan/config.md` 或 `.shan/guard.yaml` 的，hook 會拒絕，**不要試寫、也不要改用 shell 繞過**。改為給出可直接貼上的內容，每段寫明貼在哪個檔、哪一節、哪一行之後，由使用者貼。沒有受保護的，使用者確認後用 Edit 插入，只新增、不改既有行；兩種情況都照樣板的順序放（整節或頂層鍵也是），最後才加保護自己的那兩條，加了之後就不能再寫
+5. **確認**：使用者貼好或寫入後，重做第 1 步，確認選定的欄位都在。補了 `risk_high_paths` 就拿最近幾個已完成項目的 commit 範圍跑 `bash "${CLAUDE_SKILL_DIR}/../../scripts/risk-check.sh" <起點> <終點>`，列出會升級哪些；沒有已完成項目就寫「沒有可回測的範圍」，不要拿別的範圍充數。提醒使用者 commit 有改動的檔
+
 ---
 
 ## Step 4：收尾
@@ -216,7 +241,7 @@ disable-model-invocation: true
 告訴使用者：
 
 1. `.shan/config.md` 與 `.shan/guard.yaml` 寫好了，其餘 shan-* skill 與 hook 會讀它們
-2. 之後直接改那兩個檔就好，只有換技術棧或搬 spec 目錄才需要重跑這支 skill；Word 範本換版只要重跑「docx 對應子流程」
+2. 之後直接改那兩個檔就好，只有換技術棧或搬 spec 目錄才需要重跑這支 skill；shan-skills 更新後說「只補新欄位」；Word 範本換版只要重跑「docx 對應子流程」
 3. **Step 1 找到的重疊 skill**：逐一列出，給三個選項——加 `disable-model-invocation: true`、搬到 `.claude/skills-reference/`、刪除——由使用者決定，**不要自作主張**。使用者選了才動手
 4. 暫時停用護欄的方法：啟動 Claude Code 前設 `SHAN_GUARD_OFF=1`；或暫時改 `guard.yaml`
 

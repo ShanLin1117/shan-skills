@@ -130,6 +130,12 @@ hook 腳本以 bash 執行；Windows 需要 Git Bash（Claude Code 本身就要�
 2. 之後直接改那兩個檔就好；只有換技術棧或搬 spec 目錄才需要重跑 `shan-setup`。
 3. 從 `/shan-skills:shan-grill` 開始第一個功能。
 
+## 更新
+
+1. 更新這個 repo：`git pull --ff-only`。skill 是連結掛載，所有專案一起換新版；已開著的 session 執行 `/reload-plugins`。連結指向工作目錄，這個 repo 切到哪個分支，各專案就用哪個版本。
+2. 專案的 config 首行是 `<!-- shan-config: v2 -->` 就不必改，新欄位都是選填。要用新功能時，在該專案執行 `/shan-skills:shan-setup 只補新欄位`：它只列出缺的欄位、沒寫時的行為與建議值，既有內容不動。
+3. 首行不是 v2 的舊 config，完整重跑一次 `/shan-skills:shan-setup`。
+
 想看整條鏈怎麼運作，見 [WORKFLOW.md](./WORKFLOW.md)。
 
 ## 設計原則
