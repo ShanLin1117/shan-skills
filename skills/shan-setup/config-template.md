@@ -84,6 +84,7 @@ agent 自己查，不要拿去問使用者。
 - **選擇原則**：`<例：能用切片測試就用；碰 DB 一律繼承 BaseIntegrationTest；不用 @DataJpaTest>`
 - **測試命名**：`<例：@DisplayName("Req 2.3: WHEN ... THEN ...")，前綴回指驗收條件>`
 - **外部服務不可用時**：`<例：Docker 失連即停下告知使用者，禁止跳過整合測試——本專案無 H2 fallback>`
+- **驗收先行**（選填）：`開`（預設：有 spec、而且有對外行為可以觀察的項目，第一棒先寫驗收測試）| `關`（不開驗收棒 S0，由實作棒照驗收條件寫測試）。`關` 的代價：出題與答題是同一個 session
 - **驗收測試**（選填，用驗收先行時填）：`<例：放 src/test/java/<模組>/，類別名 <功能>AcceptanceIT，@DisplayName 以「A<N> Req X.Y:」開頭；單跑 ./mvnw verify -Dit.test=<類別>；停用標記 @org.junit.jupiter.api.Disabled("acceptance-pending <slug> A<N>")>`——shan-acceptance 寫驗收測試與紅燈檢查、shan-implement 解除停用時照這裡。沒填就用格式契約的預設
 
 ## F. 任務切法
@@ -115,6 +116,7 @@ skill 執行時最常踩到的幾條。完整清單見 `<指向 CLAUDE.md 或等
 
 - **Remote**：`<例：客戶內網 GitLab／公司 GitLab／GitHub private／無 remote>`
 - **預設姿態**：`<例：一切產出留在本機；push / 開 issue / 發 PR 一律需使用者明確同意>`
+- **項目完成的依據**（選填，協調者用）：`遠端 SHA`（預設：使用者 push 後，遠端分支等於核准的 commit 才算完成）| `使用者核准`（在項目閘門核准就算完成，不比對遠端；沒有 remote 的專案選這個）
 
 ## J. 決策委派（選填，預設關閉）
 

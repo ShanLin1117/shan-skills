@@ -24,7 +24,7 @@ node "${CLAUDE_SKILL_DIR}/../../scripts/coord-state.mjs" <子指令> --dir <狀�
 
 | 什麼時候 | 子指令 |
 |---|---|
-| 開新範圍 | `init --range <項目,…> --mode auto\|manual`，再對每個項目 `add-item --item --bars --slug --risk` |
+| 開新範圍 | `init --range <項目,…> --mode auto\|manual [--done-by approval]`（config I 節「項目完成的依據」為「使用者核准」時才加），再對每個項目 `add-item --item --bars --slug --risk` |
 | 不知道下一步 | `next`——照它說的做，不要自己推 |
 | 前置批次定案 | `prepare --item`（有 S0 的要 S0 完成） |
 | 派出一棒 | `dispatch --item --bar --session <session id> --branch <分支>` |
@@ -33,7 +33,7 @@ node "${CLAUDE_SKILL_DIR}/../../scripts/coord-state.mjs" <子指令> --dir <狀�
 | 進項目閘門 | `gate --item --sha <該項目分支的 HEAD>` |
 | 使用者核准 | `approve --item --sha <使用者看過的那個 SHA>` |
 | 使用者 push 前 | `check-approval --item`（預設比對該項目記下的 worktree）：不符就作廢重審 |
-| 使用者 push 後 | `done --item`：腳本以 `git ls-remote` 確認遠端分支等於核准的 SHA，不符或連不上就拒絕 |
+| 使用者 push 後 | `done --item`：腳本以 `git ls-remote` 確認遠端分支等於核准的 SHA，不符或連不上就拒絕。範圍以 `--done-by approval` 建立時，核准後就 `done`，改比對本機分支 |
 | 換手 | `handoff --to <新協調者的 session id>` |
 | 看全貌 | `status` |
 
@@ -45,12 +45,12 @@ sub session 的回報由**它自己**執行 `report`（固定欄位：棒次、c
 
 ## Step 0：開場
 
-1. 讀 `.shan/config.md`：A 節（計畫檔、草稿區、spec 位置）、D 節（驗證）、G 節（分支與 commit）、I 節（對外動作）、J 節（決策委派）、K 節（風險分級、每棒審查輪數、逾時或工具故障時的處置）。「每棒審查輪數」依 `${CLAUDE_SKILL_DIR}/../../docs/scratch-contract.md`「第 2 輪要不要跑」檢查寫法，寫錯就先問使用者，不派工
+1. 讀 `.shan/config.md`：A 節（計畫檔、草稿區、spec 位置）、D 節（驗證）、G 節（分支與 commit）、I 節（對外動作、項目完成的依據）、J 節（決策委派）、K 節（風險分級、每棒審查輪數、逾時或工具故障時的處置）。「每棒審查輪數」依 `${CLAUDE_SKILL_DIR}/../../docs/scratch-contract.md`「第 2 輪要不要跑」檢查寫法，寫錯就先問使用者，不派工
 2. **接手**（參數是 `resume <狀態目錄>`，或狀態檔已存在）：執行 `status`，照 `next` 往下走。前一任協調者寫的東西只信狀態檔、`git` 與換手 brief。`state.md` 的「現任協調者」就是你自己（你不一定知道自己的 session id，別把那個 id 當成另一個協調者）；前任換手後不再寫狀態。顯示的任數比 brief 寫的少，代表前任還沒執行 `handoff`，稍後再 `status`
 3. **額外要求記進共用檔**：使用者或開工 brief 給的、狀態檔裝不下的要求（例如要逐則記錄的觀察點、報告的格式與位置），寫進狀態目錄的 `notes.md` 開頭。只留在你的 brief 或 context 裡，換手後就斷了
 4. **新範圍**：參數是 `auto <範圍>` 或 `<範圍>`。`auto` **必須**有範圍（`M2-01..M2-05` 或逗號列舉），不接受「做到完」。讀計畫檔裡範圍內每個項目：
    - slug：有 spec 用 spec 目錄名，沒有就用計畫項目的草稿區慣例
-   - 棒次：有 spec 且跑過 `shan-plan` 就照 session 地圖（S0、S1…）；沒有 spec 的項目只有 `S1`
+   - 棒次：有 spec 且跑過 `shan-plan` 就照 session 地圖（S0、S1…；S0 列寫「不適用」就不登記 S0）；沒有 spec 的項目只有 `S1`
    - 風險：計畫項目的 `風險：` 行；沒寫就當「中」
    然後 `init`（狀態目錄 `<草稿區>/coord/<範圍代號>/`；知道自己的 session id 就帶 `--coordinator`）與逐項 `add-item`
 5. 確認主 checkout 的工作目錄狀態、外部服務（config D 節的驗證環境）可用；不可用就 `block --blocking` 停下
@@ -76,7 +76,7 @@ sub session 的回報由**它自己**執行 `report`（固定欄位：棒次、c
 
 **資料夾**：同一個項目的所有棒次共用一個 worktree 與分支。項目的第一棒用 `start_session` 開新的 worktree（`use_worktree: true`、`branch_name` 用項目編號，從 config G 節的基底分支開）；之後的棒次 `cwd` 指到那個 worktree、`use_worktree: false`。**MUST NOT** 動使用者的主 checkout。
 
-**基底分支**：`start_session` 的 `source_branch` 只能指本機分支。派項目的第一棒前先 `git fetch origin`，本機基底分支落後遠端、又沒有被任何 checkout 簽出時，`git fetch origin <基底>:<基底>` 快轉；被簽出（例如使用者的主 checkout 停在那裡）就不要動，改問使用者。項目要疊在前一個還沒合併的項目上時（使用者裁決，記 `decide`），`source_branch` 指前一個項目的分支——已被另一個 worktree 簽出也可以當基底。
+**基底分支**：`start_session` 的 `source_branch` 只能指本機分支。派項目的第一棒前先 `git fetch origin`（沒有 remote 就跳過這段比對，直接用本機基底分支），本機基底分支落後遠端、又沒有被任何 checkout 簽出時，`git fetch origin <基底>:<基底>` 快轉；被簽出（例如使用者的主 checkout 停在那裡）就不要動，改問使用者。項目要疊在前一個還沒合併的項目上時（使用者裁決，記 `decide`），`source_branch` 指前一個項目的分支——已被另一個 worktree 簽出也可以當基底。
 
 **brief 固定欄位**（缺一不可，`context: "fresh"`）：
 
@@ -152,6 +152,7 @@ sub session 結束一輪時，app 會通知你。**結束一輪不等於回報**
    - 裁決要改程式或文件（包括使用者同意的 spec 同步：派一個 session 照 `shan-implement`「項目收尾的 spec 同步」做，brief 明文指名）：改完後**重新** `gate`，用新的 SHA 再請使用者核准——先核准的話，SHA 一變就作廢
    - 裁決不改任何東西：直接 `approve --item --sha <使用者看過的 SHA>`
 5. 使用者要 push 前，`check-approval --item`：不符代表核准後又多了 commit，作廢、回到第 1 步。相符就把 push 指令與 MR 資訊給使用者（**push 由使用者自己做**，hook 也會擋你），並寫明「push 好了請在這個 session 告訴我」——換過手的話，寫現任協調者
+   **完成依據為「使用者核准」時**（`next` 會說直接 `done`）：跳過這一步的 push 指令與第 6 步的遠端比對，核准後就 `done --item`，告訴使用者分支名與 commit，合併由使用者自己做
 6. 使用者說 push 好了，`done --item`：腳本自己比對遠端分支的 SHA。連不上遠端就稍後重試，不要跳過；不一致照腳本的訊息處理
 
 使用者不滿意：不 amend，開修正棒（`add-item` 不能重複，就在計畫檔開修正項目，或把修正記為同項目的新棒次後重新登記）。

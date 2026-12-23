@@ -7,7 +7,8 @@
 // --scratch 指草稿區根目錄（預設往上找名為 .scratch 的目錄，找不到用 <dir> 的上一層），用來數待同步的票。
 //
 // 子指令（都要 --dir <dir>）：
-//   init      --range <項目,項目…> [--mode auto|manual] [--coordinator <session id>]   建立狀態檔；已存在就拒絕
+//   init      --range <項目,項目…> [--mode auto|manual] [--coordinator <session id>] [--done-by remote|approval]
+//             建立狀態檔；已存在就拒絕。--done-by 是項目完成的依據（config I 節），預設 remote
 //   handoff   --to <session id> [--note <說明>]                    換手：記下新的現任協調者
 //   add-item  --item <項目> --bars <S0,S1,…> [--slug <slug>] [--risk 高|中|低]
 //   set-item  --item <項目> [--slug <slug>] [--risk 高|中|低]      風險只升不降
@@ -28,6 +29,7 @@
 //   done      --item <項目> [--repo <路徑>] [--remote <名稱>] [--branch <分支>]
 //             使用者 push 之後：以 git ls-remote 確認遠端分支的 SHA 等於核准的 SHA 才標完成
 //             （repo、分支預設為該項目記下的 worktree 與分支；遠端預設 origin；連不上遠端就拒絕）
+//             範圍以 --done-by approval 建立時（沒有 remote 的專案）：改比對本機分支的 SHA 等於核准的 SHA
 //   status    [--json]                                             印出狀態並重新產生 state.md
 //   next                                                           依狀態給出下一步（確定性規則）；
 //             stopped 為 true 表示範圍內的工作停下、等使用者，協調者要推播一次
@@ -41,6 +43,8 @@ import path from "node:path";
 
 const RISK = { 低: 0, 中: 1, 高: 2 };
 const BAR_FINAL = new Set(["done"]);
+// 項目完成的依據：remote（遠端分支等於核准的 SHA）或 approval（使用者核准即可）；舊狀態檔沒有這個欄位，視為 remote
+const byApproval = (st) => st.doneBy === "approval";
 
 function die(code, msg) {
   console.error(`coord-state：${msg}`);
@@ -139,6 +143,7 @@ function nextAction(st) {
     if (it.block) {
       if (it.block.blocking) return { action: "wait-human", stopped: true, item: id, say: `${id} 等使用者裁決（擋住後續）：${it.block.question}` };
     }
+    if (it.status === "approved" && byApproval(st)) return { action: "done", item: id, say: `${id} 已核准 ${it.approval.sha.slice(0, 8)}，本範圍以使用者核准為完成依據：直接 done` };
     if (it.status === "gate" || it.status === "approved") {
       if (RISK[it.risk] === RISK["高"]) {
         return it.status === "approved"
@@ -182,7 +187,7 @@ function render(o, st) {
     "",
     "> 由 `scripts/coord-state.mjs` 產生，不要手改。事實來源是同目錄的 `state.json`。",
     "",
-    `- 模式：${st.mode === "auto" ? "自動" : "手動"}；範圍：${st.range.join("、")}`,
+    `- 模式：${st.mode === "auto" ? "自動" : "手動"}；範圍：${st.range.join("、")}；完成依據：${byApproval(st) ? "使用者核准" : "遠端 SHA"}`,
     `- 現任協調者：${coordinatorLine(st)}`,
     `- 更新：${st.updated}`,
     `- 下一步：${nextAction(st).say}`,
@@ -235,10 +240,12 @@ const cmds = {
     if (existsSync(statePath(o))) die(1, `狀態檔已存在：${statePath(o)}`);
     const mode = o.mode || "manual";
     if (!["auto", "manual"].includes(mode)) usage("--mode 只能是 auto 或 manual");
+    const doneBy = o["done-by"] || "remote";
+    if (!["remote", "approval"].includes(doneBy)) usage("--done-by 只能是 remote 或 approval");
     const range = o.range.split(",").map((s) => s.trim()).filter(Boolean);
     if (!range.length) usage("--range 是空的");
     const others = existsSync(o.dir) ? readdirSync(o.dir).filter((f) => !/^state\.(json|md)(\.tmp)?$/.test(f)) : [];
-    const st = { version: 1, mode, range, items: {}, coordinators: [{ id: o.coordinator || "", at: now() }], log: [], updated: now() };
+    const st = { version: 1, mode, doneBy, range, items: {}, coordinators: [{ id: o.coordinator || "", at: now() }], log: [], updated: now() };
     log(st, { event: "init", note: `${mode}，範圍 ${range.join("、")}` });
     save(o, st);
     say(`已建立 ${statePath(o)}`);
@@ -381,7 +388,7 @@ const cmds = {
     it.status = "approved"; it.approval = { sha: it.gateSha, at: now() };
     log(st, { item: o.item, event: "approve", note: it.gateSha });
     touch(st); save(o, st);
-    say(`${o.item}：核准 ${it.gateSha}，push 前先 check-approval`);
+    say(`${o.item}：核准 ${it.gateSha}，${byApproval(st) ? "接著 done" : "push 前先 check-approval"}`);
   },
   "check-approval"(o) {
     need(o, "item");
@@ -408,6 +415,19 @@ const cmds = {
       const b = git(repo, "symbolic-ref", "--short", "-q", "HEAD");
       if (b.status !== 0) usage(`${repo} 不在分支上，要給 --branch`);
       branch = b.stdout.trim();
+    }
+    if (byApproval(st)) {
+      const h = git(repo, "rev-parse", "--verify", "-q", `refs/heads/${branch}^{commit}`);
+      if (h.status !== 0) die(1, `在 ${repo} 找不到本機分支 ${branch}——不標完成`);
+      const local = h.stdout.trim();
+      if (!local.startsWith(it.approval.sha) && !it.approval.sha.startsWith(local)) {
+        die(1, `本機分支 ${branch} 是 ${local}，核准的是 ${it.approval.sha}——不一致，不標完成（核准後又有新 commit 就重新進閘門）`);
+      }
+      it.status = "done";
+      log(st, { item: o.item, event: "done", note: `依使用者核准，本機 ${branch} ${local.slice(0, 8)}，未比對遠端` });
+      touch(st); save(o, st);
+      say(`${o.item}：完成（依使用者核准，本機分支 ${branch} 是核准的 ${local.slice(0, 8)}，未比對遠端）`);
+      return;
     }
     const remote = o.remote || "origin";
     const r = git(repo, "ls-remote", "--exit-code", remote, `refs/heads/${branch}`);

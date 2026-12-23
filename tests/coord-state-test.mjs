@@ -196,6 +196,40 @@ const n2 = JSON.parse(run2("next").stdout.trim().split("\n").pop());
 expect("手動模式完成一棒後 next 是問使用者", n2.action === "ask-continue" && n2.bar === "S2", JSON.stringify(n2));
 expect("狀態目錄在 .scratch/coord/<範圍> 時，仍從 .scratch 數待同步的票", /\| M-03 \| feat-a \| [^|]+ \| [^|]+ \| [^|]+ \| 1 \|/.test(readFileSync(path.join(DIR2, "state.md"), "utf8")));
 
+// 9b. 完成依據為使用者核准（沒有 remote 的專案）：核准後直接 done，不查遠端；高風險不會永遠擋住後續
+const DIR3 = path.join(SCRATCH, "coord", "M-04");
+const GIT3 = path.join(SB, "repo-no-remote");
+mkdirSync(GIT3, { recursive: true });
+const git3 = (...a) => spawnSync("git", ["-C", GIT3, ...a], { encoding: "utf8" });
+git3("init", "-q", "-b", "feat/m-04");
+git3("config", "user.name", "coord-test"); git3("config", "user.email", "coord-test@example.invalid");
+git3("config", "core.hooksPath", "/dev/null");
+git3("commit", "-q", "--allow-empty", "-m", "base");
+const sha3 = git3("rev-parse", "HEAD").stdout.trim();
+const run3 = (...args) => spawnSync("node", [SCRIPT, args[0], "--dir", DIR3, ...args.slice(1)], { encoding: "utf8" });
+const next3 = () => JSON.parse(run3("next").stdout.trim().split("\n").pop());
+r = run3("init", "--range", "M-04,M-05", "--mode", "auto", "--done-by", "none");
+expect("--done-by 值不對為用法錯誤（2）", r.status === 2, show(r));
+run3("init", "--range", "M-04,M-05", "--mode", "auto", "--done-by", "approval");
+expect("沒指定 --done-by 時預設比對遠端", state().doneBy === "remote");
+for (const id of ["M-04", "M-05"]) { run3("add-item", "--item", id, "--bars", "S1", "--risk", "高"); run3("prepare", "--item", id); }
+run3("dispatch", "--item", "M-04", "--bar", "S1", "--branch", "feat/m-04", "--worktree", GIT3);
+run3("report", "--item", "M-04", "--bar", "S1", "--status", "done", "--commit", sha3, "--stamp", "s", "--review", "v");
+run3("gate", "--item", "M-04", "--sha", sha3);
+expect("核准前高風險閘門照樣擋住後續", next3().action === "wait-gate", JSON.stringify(next3()));
+r = run3("done", "--item", "M-04");
+expect("以核准為依據時，沒核准仍不能標完成", r.status === 1, show(r));
+run3("approve", "--item", "M-04", "--sha", sha3);
+expect("核准後 next 直接要求 done，不等 push", next3().action === "done" && next3().item === "M-04", JSON.stringify(next3()));
+git3("commit", "-q", "--allow-empty", "-m", "after approval");
+r = run3("done", "--item", "M-04");
+expect("核准後本機分支又有新 commit 就不標完成", r.status === 1 && /不一致/.test(r.stderr), show(r));
+git3("reset", "-q", "--hard", sha3);
+r = run3("done", "--item", "M-04");
+expect("沒有 remote 也能標完成，並寫明未比對遠端", r.status === 0 && /未比對遠端/.test(r.stdout), show(r));
+expect("完成後派出下一個項目", next3().action === "dispatch" && next3().item === "M-05", JSON.stringify(next3()));
+expect("state.md 寫出完成依據", /完成依據：使用者核准/.test(readFileSync(path.join(DIR3, "state.md"), "utf8")));
+
 // 10. 用法錯誤
 r = spawnSync("node", [SCRIPT, "bogus"], { encoding: "utf8" });
 expect("不認得的子指令為用法錯誤（2）", r.status === 2, show(r));
