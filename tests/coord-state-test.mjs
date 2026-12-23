@@ -230,6 +230,66 @@ expect("沒有 remote 也能標完成，並寫明未比對遠端", r.status === 
 expect("完成後派出下一個項目", next3().action === "dispatch" && next3().item === "M-05", JSON.stringify(next3()));
 expect("state.md 寫出完成依據", /完成依據：使用者核准/.test(readFileSync(path.join(DIR3, "state.md"), "utf8")));
 
+// 9c. 加跑第 2 輪審查：同一棒重派，第 1 輪回報保留；狀態檔沿用沒有 round 欄位的舊格式
+const DIR4 = path.join(SCRATCH, "coord", "M-06");
+const run4 = (...args) => spawnSync("node", [SCRIPT, args[0], "--dir", DIR4, ...args.slice(1)], { encoding: "utf8" });
+const next4 = () => JSON.parse(run4("next").stdout.trim().split("\n").pop());
+const s4 = () => JSON.parse(readFileSync(path.join(DIR4, "state.json"), "utf8")).items["M-06"];
+const rep4 = (bar, commit, ...more) => run4("report", "--item", "M-06", "--bar", bar, "--status", "done", "--commit", commit, "--stamp", "s", "--review", "v", ...more);
+const disp4 = (bar, ...more) => run4("dispatch", "--item", "M-06", "--bar", bar, ...more);
+run4("init", "--range", "M-06", "--mode", "auto");
+run4("add-item", "--item", "M-06", "--bars", "S0,S1,S2", "--risk", "高");
+disp4("S0"); rep4("S0", "aaaaaa0");
+r = disp4("S0", "--round", "2");
+expect("前置批次的 S0 可加跑第 2 輪", r.status === 0 && s4().status === "planned" && next4().action === "wait-report", show(r));
+r = run4("prepare", "--item", "M-06");
+expect("S0 第 2 輪回報前不能 prepare", r.status === 1, show(r));
+rep4("S0", "aaaaaa0"); run4("prepare", "--item", "M-06");
+r = disp4("S1", "--round", "2");
+expect("還沒完成的棒不能帶 --round", r.status === 1 && /已完成的棒/.test(r.stderr), show(r));
+disp4("S1", "--session", "local_r1"); rep4("S1", "aaaaaa1", "--findings", "F1");
+expect("只跑一輪的棒不寫輪次欄位（與舊狀態檔相同）", !("round" in s4().barState.S1) && !("rounds" in s4().barState.S1));
+r = disp4("S1");
+expect("done 的棒不帶 --round 仍拒絕，並提示用法", r.status === 1 && /--round 2/.test(r.stderr), show(r));
+r = disp4("S1", "--round", "3");
+expect("輪次不能跳號", r.status === 1 && /--round 2/.test(r.stderr), show(r));
+for (const bad of ["1", "x"]) { r = disp4("S1", "--round", bad); expect(`--round ${bad} 為用法錯誤（2）`, r.status === 2, show(r)); }
+r = disp4("S1", "--round", "2", "--session", "local_r2");
+expect("done 的棒可派第 2 輪，第 1 輪回報保留", r.status === 0 && s4().barState.S1.round === 2 && s4().barState.S1.rounds.length === 1
+  && s4().barState.S1.rounds[0].commit === "aaaaaa1" && s4().barState.S1.rounds[0].session === "local_r1", show(r));
+expect("第 2 輪回報前 next 等回報", next4().action === "wait-report" && next4().bar === "S1" && /第 2 輪/.test(next4().say), JSON.stringify(next4()));
+r = disp4("S2");
+expect("第 2 輪回報前不能派下一棒", r.status === 1, show(r));
+r = disp4("S0", "--round", "3");
+expect("同項目有棒在跑時不能加跑審查", r.status === 1 && /還在跑/.test(r.stderr), show(r));
+run4("report", "--item", "M-06", "--bar", "S1", "--status", "failed", "--reason", "審查中斷");
+r = disp4("S1", "--round", "3");
+expect("第 2 輪失敗後不能跳到第 3 輪", r.status === 1 && /沿用同一輪/.test(r.stderr), show(r));
+r = disp4("S1");
+expect("第 2 輪失敗後重派沿用第 2 輪，第 1 輪回報仍在", r.status === 0 && s4().barState.S1.round === 2 && s4().barState.S1.rounds.length === 1, show(r));
+r = rep4("S1", "bbbbbb1");
+expect("第 2 輪回報收下，兩輪的 commit 都在", r.status === 0 && s4().barState.S1.commit === "bbbbbb1" && s4().barState.S1.rounds[0].commit === "aaaaaa1", show(r));
+expect("第 2 輪完成後 next 派下一棒", next4().action === "dispatch" && next4().bar === "S2", JSON.stringify(next4()));
+disp4("S2"); rep4("S2", "aaaaaa2"); disp4("S2", "--round", "2");
+r = run4("gate", "--item", "M-06", "--sha", "aaaaaa2");
+expect("最後一棒第 2 輪回報前不能進閘門", r.status === 1 && /S2/.test(r.stderr), show(r));
+rep4("S2", "bbbbbb2");
+const md4 = readFileSync(path.join(DIR4, "state.md"), "utf8");
+expect("state.md 標出輪次並列出每一輪的回報", /S1:done（第 2 輪）/.test(md4) && /M-06 S1 第 1 輪：done，commit aaaaaa1.*F1/.test(md4) && /M-06 S1 第 2 輪：done，commit bbbbbb1/.test(md4), md4);
+r = run4("gate", "--item", "M-06", "--sha", "bbbbbb2");
+expect("各棒第 2 輪都完成後可進閘門", r.status === 0, show(r));
+r = disp4("S2", "--round", "3");
+expect("進閘門後不能加跑審查", r.status === 1 && /閘門/.test(r.stderr), show(r));
+run4("approve", "--item", "M-06", "--sha", "bbbbbb2");
+r = disp4("S2", "--round", "3");
+expect("核准後不能加跑審查", r.status === 1 && s4().status === "approved", show(r));
+{
+  const p = path.join(DIR4, "state.json"), j = JSON.parse(readFileSync(p, "utf8"));
+  j.items["M-06"].status = "done"; writeFileSync(p, JSON.stringify(j));
+}
+r = disp4("S2", "--round", "3");
+expect("項目完成後不能加跑審查", r.status === 1, show(r));
+
 // 10. 用法錯誤
 r = spawnSync("node", [SCRIPT, "bogus"], { encoding: "utf8" });
 expect("不認得的子指令為用法錯誤（2）", r.status === 2, show(r));

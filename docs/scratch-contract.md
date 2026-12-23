@@ -346,7 +346,8 @@ Spec 任務: 任務 1.3（S2）
 
 - **只經腳本寫**：`node <shan-skills>/scripts/coord-state.mjs <子指令> --dir <狀態目錄> …`。腳本會檢查狀態轉移（例如沒派出不能回報、棒次沒完成不能進閘門、核准的 SHA 要等於進閘門時的 SHA、遠端分支的 SHA 不等於核准的 SHA 不能標完成），拒絕時結束代碼 1；寫入成功時印一行結果
 - **sub session 的回報**：由 sub session 自己執行 `report`，欄位固定——`--status done` 必須附 `--commit`、`--stamp`（驗證印記）、`--review`（審查檔）；`failed`／`blocked` 必須附 `--reason`；選填 `--allow`（印記核對要放行的路徑，可重複）、`--listed`（列出級委派決策編號）、`--findings`（待使用者裁決的發現編號）、`--branch`、`--worktree`、`--risk`（升級後的風險）與 `--todo`（其他待使用者處理的事）。沒有另外的回報檔
-- **`state.md`** 給人與新協調者看：範圍、現任協調者、下一步、每個項目的風險與棒次、待同步 spec 的票數（有「spec 修訂文字」且未 resolved 的票）、等人裁決的事、各項目的分支與 worktree、全部裁決、最近的狀態轉移。換手時新協調者執行 `status` 就能接上
+- **加跑審查**：同一棒的第 2 輪起以 `dispatch --round <N>` 登記（只對 done 的棒，輪次逐一遞增，項目進閘門後不收）。該棒回到 dispatched，回報後才又是 done；期間 `next` 等回報、`gate` 拒絕。目前輪次記在棒次的 `round`，前幾輪的回報依序保留在 `rounds`；沒有這兩個欄位（含舊的狀態檔）就是第 1 輪。要不要跑仍照「第 2 輪要不要跑」，腳本不判定
+- **`state.md`** 給人與新協調者看：範圍、現任協調者、下一步、每個項目的風險與棒次（跑過多輪的標出輪次、列出每一輪的回報）、待同步 spec 的票數（有「spec 修訂文字」且未 resolved 的票）、等人裁決的事、各項目的分支與 worktree、全部裁決、最近的狀態轉移。換手時新協調者執行 `status` 就能接上
 
 ## `verify-S<X>.json`
 

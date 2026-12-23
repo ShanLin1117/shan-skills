@@ -15,6 +15,8 @@
 //   prepare   --item <項目>                                        前置批次完成（spec、風險、驗收清單都定了；有 S0 的要 S0 完成）
 //   （前置批次期間只能派 S0：驗收棒的清單閘門由使用者在 S0 session 核可）
 //   dispatch  --item <項目> --bar <S?> [--session <id>] [--branch <分支>] [--worktree <路徑>]   派出一棒
+//             [--round <N>]   加跑第 N 輪審查：只對 done 的棒，N 是目前輪次加 1；前一輪的回報移進 rounds 保留。
+//             該輪失敗後重派不帶 --round，沿用同一輪；項目進閘門後不能再加跑
 //   report    --item <項目> --bar <S?> --status done|failed|blocked
 //             [--commit <sha>] [--stamp <印記路徑>] [--review <review 檔>] [--risk 高|中|低]
 //             [--allow <印記核對要放行的路徑>]…（可重複） [--listed <列出級決策，例 AD1,AD3>]
@@ -45,6 +47,9 @@ const RISK = { 低: 0, 中: 1, 高: 2 };
 const BAR_FINAL = new Set(["done"]);
 // 項目完成的依據：remote（遠端分支等於核准的 SHA）或 approval（使用者核准即可）；舊狀態檔沒有這個欄位，視為 remote
 const byApproval = (st) => st.doneBy === "approval";
+// 棒次目前是第幾輪審查；第 1 輪與舊狀態檔沒有 round 欄位
+const roundOf = (b) => b.round || 1;
+const roundLabel = (b) => (roundOf(b) > 1 ? ` 第 ${roundOf(b)} 輪審查` : "");
 
 function die(code, msg) {
   console.error(`coord-state：${msg}`);
@@ -131,8 +136,8 @@ function nextAction(st) {
   const unprepared = order.filter((id) => st.items[id].status === "planned");
   for (const id of unprepared) {
     const s0 = st.items[id].barState.S0;
-    if (s0?.status === "dispatched") return { action: "wait-report", item: id, bar: "S0", say: `前置批次：${id} S0 已派出，等回報（清單閘門在該 session 由使用者核可）` };
-    if (s0 && ["failed", "blocked"].includes(s0.status)) return { action: "wait-human", stopped: true, item: id, bar: "S0", say: `前置批次：${id} S0 回報 ${s0.status}：${s0.reason || "（無原因）"}` };
+    if (s0?.status === "dispatched") return { action: "wait-report", item: id, bar: "S0", say: `前置批次：${id} S0${roundLabel(s0)} 已派出，等回報（清單閘門在該 session 由使用者核可）` };
+    if (s0 && ["failed", "blocked"].includes(s0.status)) return { action: "wait-human", stopped: true, item: id, bar: "S0", say: `前置批次：${id} S0${roundLabel(s0)} 回報 ${s0.status}：${s0.reason || "（無原因）"}` };
   }
   const needS0 = unprepared.filter((id) => st.items[id].barState.S0?.status === "pending");
   if (needS0.length) return { action: "dispatch", item: needS0[0], bar: "S0", items: needS0, say: `前置批次：先跟使用者一次問完 ${unprepared.join("、")} 的 spec 核可與風險分級，再派 ${needS0[0]} S0` };
@@ -155,9 +160,9 @@ function nextAction(st) {
     // 不擋工作的裁決照常派棒，累積到項目閘門再看
     const bars = it.bars;
     const running = bars.find((b) => it.barState[b].status === "dispatched");
-    if (running) return { action: "wait-report", item: id, bar: running, say: `${id} ${running} 已派出，等回報` };
+    if (running) return { action: "wait-report", item: id, bar: running, say: `${id} ${running}${roundLabel(it.barState[running])} 已派出，等回報` };
     const failed = bars.find((b) => ["failed", "blocked"].includes(it.barState[b].status));
-    if (failed) return { action: "wait-human", stopped: true, item: id, bar: failed, say: `${id} ${failed} 回報 ${it.barState[failed].status}：${it.barState[failed].reason || "（無原因）"}，交使用者決定重派或處理` };
+    if (failed) return { action: "wait-human", stopped: true, item: id, bar: failed, say: `${id} ${failed}${roundLabel(it.barState[failed])} 回報 ${it.barState[failed].status}：${it.barState[failed].reason || "（無原因）"}，交使用者決定重派或處理` };
     const pending = bars.find((b) => it.barState[b].status === "pending");
     if (pending) {
       if (st.mode !== "auto" && bars.some((b) => it.barState[b].status === "done")) {
@@ -198,7 +203,7 @@ function render(o, st) {
   for (const id of st.range) {
     const it = st.items[id];
     if (!it) { lines.push(`| ${id} | — | — | 未登記 | — | — | — |`); continue; }
-    const bars = it.bars.map((b) => `${b}:${it.barState[b].status}`).join(" ");
+    const bars = it.bars.map((b) => `${b}:${it.barState[b].status}${roundOf(it.barState[b]) > 1 ? `（第 ${roundOf(it.barState[b])} 輪）` : ""}`).join(" ");
     const blk = it.block ? `${it.block.blocking ? "擋" : "不擋"}：${it.block.question}` : "—";
     lines.push(`| ${id} | ${it.slug || "—"} | ${it.risk} | ${it.status}${it.approval ? `（核准 ${it.approval.sha.slice(0, 8)}）` : ""} | ${bars} | ${pendingSync(o, it)} | ${blk} |`);
   }
@@ -207,9 +212,10 @@ function render(o, st) {
     const it = st.items[id];
     if (!it) continue;
     for (const b of it.bars) {
-      const r = it.barState[b];
-      if (r.status === "pending") continue;
-      reports.push(`- ${id} ${b}：${r.status}${r.commit ? `，commit ${r.commit}` : ""}${r.stamp ? `，印記 \`${r.stamp}\`` : ""}${r.allow?.length ? `，放行 ${r.allow.map((a) => `\`${a}\``).join(" ")}` : ""}${r.review ? `，審查 \`${r.review}\`` : ""}${r.listed ? `，列出級決策 ${r.listed}` : ""}${r.findings ? `，待裁決的發現 ${r.findings}` : ""}${r.reason ? `，原因：${r.reason}` : ""}${r.todo ? `，待使用者：${r.todo}` : ""}`);
+      const cur = it.barState[b];
+      if (cur.status === "pending") continue;
+      const all = [...(cur.rounds || []), cur];
+      for (const r of all) reports.push(`- ${id} ${b}${all.length > 1 ? ` 第 ${roundOf(r)} 輪` : ""}：${r.status}${r.commit ? `，commit ${r.commit}` : ""}${r.stamp ? `，印記 \`${r.stamp}\`` : ""}${r.allow?.length ? `，放行 ${r.allow.map((a) => `\`${a}\``).join(" ")}` : ""}${r.review ? `，審查 \`${r.review}\`` : ""}${r.listed ? `，列出級決策 ${r.listed}` : ""}${r.findings ? `，待裁決的發現 ${r.findings}` : ""}${r.reason ? `，原因：${r.reason}` : ""}${r.todo ? `，待使用者：${r.todo}` : ""}`);
     }
   }
   if (reports.length) lines.push("", "## 回報", "", ...reports);
@@ -304,15 +310,28 @@ const cmds = {
     if (!b) die(1, `${o.item} 沒有棒次 ${o.bar}`);
     if (it.status === "planned" && o.bar !== "S0") die(1, `${o.item} 還沒完成前置批次（prepare）；前置批次只能派 S0`);
     if (it.block?.blocking) die(1, `${o.item} 正在等使用者裁決（擋住）：${it.block.question}`);
-    if (!["pending", "failed", "blocked"].includes(b.status)) die(1, `${o.item} ${o.bar} 狀態是 ${b.status}，不能再派`);
+    let round = roundOf(b), rounds = b.rounds || [];
+    if (o.round !== undefined) {
+      if (!/^\d+$/.test(o.round) || Number(o.round) < 2) usage("--round 要是 2 以上的整數");
+      if (["gate", "approved", "done"].includes(it.status)) die(1, `${o.item} 狀態是 ${it.status}，進閘門後不能再加跑審查`);
+      if (b.status !== "done") die(1, `${o.item} ${o.bar} 狀態是 ${b.status}，--round 只用在已完成的棒${["failed", "blocked"].includes(b.status) ? "；重派失敗或卡住的棒不帶 --round，會沿用同一輪" : ""}`);
+      if (Number(o.round) !== round + 1) die(1, `${o.item} ${o.bar} 目前是第 ${round} 輪，下一輪只能是 --round ${round + 1}`);
+      const running = it.bars.find((x) => it.barState[x].status === "dispatched");
+      if (running) die(1, `${o.item} ${running} 還在跑，等它回報再加跑審查`);
+      const { rounds: _, ...prev } = b;
+      rounds = [...rounds, { ...prev, round }];
+      round += 1;
+    } else if (!["pending", "failed", "blocked"].includes(b.status)) {
+      die(1, `${o.item} ${o.bar} 狀態是 ${b.status}，不能再派${b.status === "done" ? `；要加跑審查用 --round ${round + 1}` : ""}`);
+    }
     const prevIdx = it.bars.indexOf(o.bar) - 1;
     if (prevIdx >= 0 && !BAR_FINAL.has(it.barState[it.bars[prevIdx]].status)) die(1, `前一棒 ${it.bars[prevIdx]} 還沒完成`);
-    it.barState[o.bar] = { status: "dispatched", session: o.session || "", dispatchedAt: now() };
+    it.barState[o.bar] = { status: "dispatched", session: o.session || "", dispatchedAt: now(), ...(round > 1 ? { round, rounds } : {}) };
     if (it.status !== "planned") it.status = "in_progress";
     place(it, o);
-    log(st, { item: o.item, bar: o.bar, event: "dispatch", note: o.session || "" });
+    log(st, { item: o.item, bar: o.bar, event: `dispatch${roundLabel(it.barState[o.bar])}`, note: o.session || "" });
     touch(st); save(o, st);
-    say(`${o.item} ${o.bar}：已派出${o.session ? `（${o.session}）` : ""}`);
+    say(`${o.item} ${o.bar}${roundLabel(it.barState[o.bar])}：已派出${o.session ? `（${o.session}）` : ""}`);
   },
   report(o) {
     need(o, "item", "bar", "status"); checkRisk(o.risk);
@@ -335,9 +354,9 @@ const cmds = {
       log(st, { item: o.item, bar: o.bar, event: "risk", note: `${it.risk} → ${o.risk}（實作中升級）` });
       it.risk = o.risk;
     }
-    log(st, { item: o.item, bar: o.bar, event: `report ${o.status}`, note: o.commit || o.reason || "" });
+    log(st, { item: o.item, bar: o.bar, event: `report${roundLabel(b)} ${o.status}`, note: o.commit || o.reason || "" });
     touch(st); save(o, st);
-    say(`${o.item} ${o.bar}：回報 ${o.status}${o.commit ? ` ${o.commit}` : ""}，已記錄`);
+    say(`${o.item} ${o.bar}${roundLabel(b)}：回報 ${o.status}${o.commit ? ` ${o.commit}` : ""}，已記錄`);
   },
   block(o) {
     need(o, "item", "reason", "question");
