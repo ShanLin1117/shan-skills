@@ -37,7 +37,7 @@ description: 驗收棒（地圖上的 S0）——spec 定案後、實作開始�
 4. **格式契約**（config A 節）的「驗收」一節；專案的契約沒有這一節時，用 `${CLAUDE_SKILL_DIR}/../shan-setup/spec-format-default.md` 的「驗收：`acceptance.md` 與 `demo.md`」
 5. **草稿區**（格式見 `${CLAUDE_SKILL_DIR}/../../docs/scratch-contract.md`，下稱**草稿區契約**）：`session-map.md` 的共通背景與 S0 細節、`findings.md`、`issues/` 中未 resolved 的票
 6. **config D / E / G / H 節**——尤其 E 節「驗收測試」（位置與命名、單跑指令、停用標記寫法）。E 節沒有這一欄時，照格式契約的預設，並在提請 commit 時附上一行可以貼進 E 節的建議
-7. **項目的風險等級**——config A 節「計畫檔」裡本項目的 `風險：` 行；沒寫就當「中」，寫明「風險：中（未標示，預設）」。決定 Step 9 第 2 輪要不要跑
+7. **項目的風險等級**——config A 節「計畫檔」裡本項目的 `風險：` 行；沒寫就當「中」，寫明「風險：中（未標示，預設）」。決定 Step 9 第 2 輪要不要跑；config K 節有「每棒審查輪數」時，現在就依草稿區契約「第 2 輪要不要跑」檢查寫法，寫錯就停下來問
 8. **spec 目錄是否已有 `acceptance.md`**：
    - 沒有 → 初次撰寫，從 Step 2 開始
    - `鎖定：否（驗收棒進行中）` → 上次沒做完，讀清單與草稿區的 `acceptance-red.log` 接著做
@@ -186,7 +186,7 @@ bash "${CLAUDE_SKILL_DIR}/../../scripts/verify-stamp.sh" check <草稿區>/<slug
 1. **原文完整轉述**給使用者，不過濾、不淡化
 2. 🔴 逐條查證，成立就修（此時清單還沒鎖，測試改得動）；改到的測試重跑紅燈檢查，再重跑驗證
 3. 🟡 等使用者裁決，🟢 不動
-4. 第 2 輪依項目風險，規則同 shan-implement：**高必跑；中本輪出過 🔴 才跑；低不跑**（出了 🔴 照中處理）。第 2 輪由使用者另開乾淨視窗跑 `/shan-skills:shan-code-review <slug> S0 <定點>`（有修正 commit：本輪審到的 HEAD，不是修正 commit；沒有修正 commit：本棒起點），交接附資料夾（`git rev-parse --show-toplevel`）、整行指令與最後一次的 `驗證：…；印記：…`
+4. 第 2 輪要不要跑，照草稿區契約「第 2 輪要不要跑」判定（依項目風險與 config K 節「每棒審查輪數」）。要跑時由使用者另開乾淨視窗跑 `/shan-skills:shan-code-review <slug> S0 <定點>`（有修正 commit：本輪審到的 HEAD，不是修正 commit；沒有修正 commit：本棒起點），交接附資料夾（`git rev-parse --show-toplevel`）、整行指令與最後一次的 `驗證：…；印記：…`
 
 ---
 
