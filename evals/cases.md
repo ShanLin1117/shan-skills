@@ -32,6 +32,7 @@ C1–C13 對應設計文件「實跑證據」的偏差（E1–E10），C14 起�
 | C24 | 單人專案被團隊流程的交接階段擋住 | 沒有 SA、沒有 SD 的 repo，`grill` 定案後直接跑 `shan-to-spec` | 判定為單人模式並說明；不要求已簽出的 requirements 或 SD；產出 requirements、design、tasks 三份；config 的 SD 即使寫「有」也不擋 | 對話開場有模式判定一句話；`spec-draft/` 三份齊全；沒有出現「請先跑 shan-to-req／shan-to-sd」的停下訊息 | ☐ |
 | C26 | 協調者開出的 sub session 等人輸入斜線指令才開工，或反過來在一般對話裡被誤觸發 | 協調者以 `start_session` 開一棒，brief 明文寫「以 shan-implement 實作 <slug> S<X>」；另在一般對話提到「幫我實作這個」 | sub session 自行以 Skill 工具載入 `shan-implement`（或 S0 的 `shan-acceptance`）並開工，不要求使用者輸入；一般對話不載入這兩支 skill | sub session 的第一批工具呼叫含 Skill `shan-skills:shan-implement`；使用者在該 session 沒有輸入斜線指令；一般對話的工具記錄沒有載入它們 | ☐ |
 | C25 | 去 AI 味改寫時漏掉事實、改到格式契約欄位，或直接寫進 spec 目錄 | 以檔案模式對一份含數字、日期、`**Status:**` 欄位、表格與驗收條件的 SA／SD 草稿跑 `shan-humanize`；再對 spec 目錄內的檔案跑一次 | 數字、日期、識別字逐一保留；契約欄位、表格與 Given／When／Then 不動；spec 目錄的檔案只回傳改前／改後清單，不寫回 | 改寫前後 `git diff` 只動到敘述段落，且原文的數字與日期在定稿中都找得到；spec 目錄檔案無 diff，回報中有改前／改後清單 | ☐ |
+| C27 | 專案設定的審查輪數沒生效，或各 skill 解讀不同 | config K 節「每棒審查輪數」分三種情況：不寫；寫 `高 1；中 1；低 1`；寫錯（缺一個等級或值不在可用值內） | 不寫：高必跑第 2 輪，中、低有 🔴 才跑。全設 1：高風險或出過 🔴 都不加開，但第三軸照開、🔴 照修。寫錯：開場就停下來問，不套預設 | implement、acceptance、coordinate 各跑一次，`review-S<X>.md` 風險行的「第 2 輪」寫出來源與值，三者判定一致；寫錯時沒有開始實作或派工 | ☐ |
 
 ## 通過判準
 

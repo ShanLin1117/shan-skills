@@ -45,7 +45,7 @@ sub session 的回報由**它自己**執行 `report`（固定欄位：棒次、c
 
 ## Step 0：開場
 
-1. 讀 `.shan/config.md`：A 節（計畫檔、草稿區、spec 位置）、D 節（驗證）、G 節（分支與 commit）、I 節（對外動作）、J 節（決策委派）、K 節（風險分級、逾時或工具故障時的處置）
+1. 讀 `.shan/config.md`：A 節（計畫檔、草稿區、spec 位置）、D 節（驗證）、G 節（分支與 commit）、I 節（對外動作）、J 節（決策委派）、K 節（風險分級、每棒審查輪數、逾時或工具故障時的處置）。「每棒審查輪數」依 `${CLAUDE_SKILL_DIR}/../../docs/scratch-contract.md`「第 2 輪要不要跑」檢查寫法，寫錯就先問使用者，不派工
 2. **接手**（參數是 `resume <狀態目錄>`，或狀態檔已存在）：執行 `status`，照 `next` 往下走。前一任協調者寫的東西只信狀態檔、`git` 與換手 brief。`state.md` 的「現任協調者」就是你自己（你不一定知道自己的 session id，別把那個 id 當成另一個協調者）；前任換手後不再寫狀態。顯示的任數比 brief 寫的少，代表前任還沒執行 `handoff`，稍後再 `status`
 3. **額外要求記進共用檔**：使用者或開工 brief 給的、狀態檔裝不下的要求（例如要逐則記錄的觀察點、報告的格式與位置），寫進狀態目錄的 `notes.md` 開頭。只留在你的 brief 或 context 裡，換手後就斷了
 4. **新範圍**：參數是 `auto <範圍>` 或 `<範圍>`。`auto` **必須**有範圍（`M2-01..M2-05` 或逗號列舉），不接受「做到完」。讀計畫檔裡範圍內每個項目：
@@ -109,7 +109,7 @@ sub session 結束一輪時，app 會通知你。**結束一輪不等於回報**
   2. `bash <shan-skills>/scripts/verify-stamp.sh check <印記絕對路徑> --allow <回報的放行路徑>…` 相符（腳本以印記所在的 worktree 比對，不必進 worktree；輸出的 repo 不是那個 worktree 就是印記放錯地方）
   3. review 檔存在、寫了本輪，「審查方式」沒有「未彙整」「額度上限」「中斷」之類的註記——**中斷或額度耗盡的審查、子代理沒回報的面向，不算「沒有問題」**
   4. 風險升級了，照升級後的風險處理第 2 輪
-- **第 2 輪審查**：依風險表（高必跑；中有 🔴 才跑；低不跑），要跑就派一個全新 session，brief 明文寫「以 shan-skills:shan-code-review 跑 <slug> S<X> <定點> 的第 2 輪，報告回來後由本 session 做完呼叫端待辦」，回報同樣經 `report`（同一棒，`--review` 指第 2 輪寫進的 review 檔）
+- **第 2 輪審查**：照草稿區契約「第 2 輪要不要跑」判定（依升級後的風險、config K 節「每棒審查輪數」與 review 檔的本輪 🔴 數），要跑就派一個全新 session，brief 明文寫「以 shan-skills:shan-code-review 跑 <slug> S<X> <定點> 的第 2 輪，報告回來後由本 session 做完呼叫端待辦」，回報同樣經 `report`（同一棒，`--review` 指第 2 輪寫進的 review 檔）
 - **failed／blocked**：照 Step 4
 
 **sub session 沒有回報**（結束了但狀態仍是 dispatched）：去看它的草稿區（review 檔、印記）與 `git`；看不出來就當 failed，問使用者，不要猜成完成。
