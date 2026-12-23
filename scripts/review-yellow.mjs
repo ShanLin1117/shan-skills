@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// review-yellow.mjs — 彙整累積的「已裁決不修」：從草稿區各項目的 review-S<X>.md 收集，給里程碑 Gate 判斷有沒有疊成結構債。
+// review-yellow.mjs — 彙整累積的「已裁決不修」：從草稿區各項目的 review-S<X>.md 與 review-FINAL.md 收集，給里程碑 Gate 判斷有沒有疊成結構債。
 //
 // 用法：
 //   node review-yellow.mjs [--scratch <草稿區>] [--slug <名稱或前綴*>]… [--all]
@@ -133,7 +133,7 @@ const fileRefs = new Map(); // 檔名 → Set(slug/review)
 for (const slug of slugDirs) {
   const dir = path.join(scratch, slug);
   const reviews = readdirSync(dir)
-    .filter((f) => /^review-S[\w-]*\.md$/.test(f))
+    .filter((f) => /^review-(?:S[\w-]*|FINAL)\.md$/.test(f))
     .sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
   for (const f of reviews) {
     files++;

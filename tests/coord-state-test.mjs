@@ -1,5 +1,5 @@
 // 協調者狀態腳本測試：在暫存目錄建狀態檔，驗證生命週期、回報欄位、閘門、核准綁 SHA 與下一步規則。執行：node tests/coord-state-test.mjs
-import { spawnSync } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
@@ -289,6 +289,98 @@ expect("核准後不能加跑審查", r.status === 1 && s4().status === "approve
 }
 r = disp4("S2", "--round", "3");
 expect("項目完成後不能加跑審查", r.status === 1, show(r));
+
+// 9d. 項目總審：依設定、實作棒數與升級後的風險，在閘門前派 FINAL
+// 每個情境用自己的狀態目錄、互不相干，所以同時跑；情境內的步驟照順序
+{
+  const sh = (...a) => new Promise((ok) => execFile("node", [SCRIPT, ...a], { encoding: "utf8" }, (e, stdout, stderr) => ok({ status: e ? e.code : 0, stdout, stderr })));
+  const sc = async (name, policy, bars, risk, mode = "auto") => {
+    const dir = path.join(SCRATCH, "coord", name), file = path.join(dir, "state.json");
+    const on = (cmd, ...a) => sh(cmd, "--dir", dir, "--item", "X", ...a);
+    const rep = (bar, ...m) => on("report", "--bar", bar, "--status", "done", "--commit", "abc1234", "--stamp", "s", "--review", "v", ...m);
+    await sh("init", "--dir", dir, "--range", "X", "--mode", mode, ...(policy ? ["--final-review", policy] : []));
+    await on("add-item", "--bars", bars, "--risk", risk);
+    if (!bars.startsWith("S0")) await on("prepare");
+    return {
+      on, rep, file, gate: () => on("gate", "--sha", "abc1234"), final: (...a) => on("dispatch", "--bar", "FINAL", ...a),
+      each: async () => { for (const b of bars.split(",")) { await on("dispatch", "--bar", b); await rep(b); if (b === "S0") await on("prepare"); } },
+      next: async () => JSON.parse((await sh("next", "--dir", dir)).stdout.trim().split("\n").pop()),
+      it: () => JSON.parse(readFileSync(file, "utf8")).items.X, md: () => readFileSync(path.join(dir, "state.md"), "utf8"),
+    };
+  };
+  const table = [
+    ["f-none", "", "S1,S2", "高", "gate"], ["f-all", "all", "S1,S2", "低", "dispatch"], ["f-high-mid", "high", "S1,S2", "中", "gate"],
+    ["f-single", "all", "S1", "高", "gate"], ["f-s0s1", "all", "S0,S1", "高", "gate"],
+  ].map(([name, policy, bars, risk, want]) => async () => {
+    const x = await sc(name, policy, bars, risk); await x.each();
+    const nx = await x.next();
+    expect(`總審 ${policy || "未設定"}、${bars}、風險${risk}：下一步是 ${want}`, nx.action === want && (want === "gate" || nx.bar === "FINAL"), JSON.stringify(nx));
+    if (name !== "f-none") return;
+    const d = await x.final();
+    expect("沒設定時不能派 FINAL，state.md 也不提總審", d.status === 1 && !/總審/.test(x.md()), show(d));
+    const j = JSON.parse(readFileSync(x.file, "utf8")); delete j.finalReview; writeFileSync(x.file, JSON.stringify(j));
+    const g = await x.gate();
+    expect("舊狀態檔沒有 finalReview 欄位時照舊進閘門", g.status === 0, show(g));
+  });
+  const upgraded = async () => {
+    const x = await sc("f-up", "high", "S1,S2", "中");
+    let r = await x.final();
+    expect("中風險還沒升級時不做總審", r.status === 1, show(r));
+    await x.on("dispatch", "--bar", "S1"); await x.rep("S1", "--risk", "高");
+    r = await x.final();
+    expect("棒次沒做完不能派總審", r.status === 1 && /S2/.test(r.stderr), show(r));
+    await x.on("dispatch", "--bar", "S2"); await x.rep("S2");
+    let nx = await x.next();
+    expect("實作中升為高風險就要總審", nx.action === "dispatch" && nx.bar === "FINAL", JSON.stringify(nx));
+    r = await x.gate();
+    expect("總審沒做不能進閘門", r.status === 1 && /總審/.test(r.stderr), show(r));
+    r = await x.final("--session", "local_f"); nx = await x.next();
+    expect("派出總審後 next 等回報", r.status === 0 && nx.action === "wait-report" && nx.bar === "FINAL", show(r));
+    r = await x.gate();
+    expect("總審回報前不能進閘門", r.status === 1, show(r));
+    r = await x.on("skip-final", "--decision", "不做");
+    expect("總審派出後不能跳過", r.status === 1, show(r));
+    await x.rep("FINAL");
+    r = await x.on("dispatch", "--bar", "S1", "--round", "2");
+    expect("總審派過後不能再加跑單棒審查", r.status === 1 && /FINAL/.test(r.stderr), show(r));
+    r = await x.final("--round", "2");
+    const g = await x.gate();
+    expect("總審修正後可派複查，複查回報前不能進閘門", r.status === 0 && g.status === 1, show(r) + show(g));
+    await x.rep("FINAL");
+    r = await x.gate();
+    expect("總審完成後可進閘門，state.md 列出設定與兩輪", r.status === 0 && /項目總審：高風險/.test(x.md()) && /X FINAL 第 2 輪：done/.test(x.md()), show(r));
+  };
+  const skipped = async () => {
+    const y = await sc("f-skip", "all", "S1,S2", "中"); await y.each();
+    await y.final(); await y.on("report", "--bar", "FINAL", "--status", "failed", "--reason", "審查中斷");
+    let nx = await y.next();
+    expect("總審失敗交使用者", nx.action === "wait-human" && nx.bar === "FINAL", JSON.stringify(nx));
+    let r = await y.on("skip-final");
+    expect("跳過總審要附裁決", r.status === 2, show(r));
+    r = await y.on("skip-final", "--decision", "使用者同意不做"); nx = await y.next();
+    expect("使用者同意後可跳過，留下裁決與失敗原因", r.status === 0 && /審查中斷/.test(y.it().decisions[0].question) && nx.action === "gate", show(r));
+    r = await y.gate();
+    expect("跳過後可進閘門", r.status === 0, show(r));
+  };
+  const late = async () => {
+    const z = await sc("f-late", "high", "S1,S2", "中"); await z.each(); await z.gate(); await z.on("set-item", "--risk", "高");
+    let r = await z.on("approve", "--sha", "abc1234"), nx = await z.next();
+    expect("進閘門後才升為高風險，核准前要補總審", r.status === 1 && /總審/.test(r.stderr) && nx.bar === "FINAL", show(r));
+    await z.final(); await z.rep("FINAL");
+    nx = await z.next(); r = await z.on("approve", "--sha", "abc1234");
+    expect("補做總審後要重新進閘門", nx.action === "gate" && r.status === 1, JSON.stringify(nx));
+  };
+  const manual = async () => {
+    const m = await sc("f-manual", "all", "S1,S2", "低", "manual"); await m.each();
+    const nx = await m.next();
+    expect("手動模式派總審前先問使用者", nx.action === "ask-continue" && nx.bar === "FINAL", JSON.stringify(nx));
+  };
+  const badValue = async () => {
+    const r = await sh("init", "--dir", path.join(SCRATCH, "coord", "f-bad"), "--range", "X", "--final-review", "maybe");
+    expect("--final-review 值不對為用法錯誤（2）", r.status === 2, show(r));
+  };
+  await Promise.all([...table, upgraded, skipped, late, manual, badValue].map((f) => f()));
+}
 
 // 10. 用法錯誤
 r = spawnSync("node", [SCRIPT, "bogus"], { encoding: "utf8" });

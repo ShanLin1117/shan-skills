@@ -7,8 +7,9 @@
 // --scratch 指草稿區根目錄（預設往上找名為 .scratch 的目錄，找不到用 <dir> 的上一層），用來數待同步的票。
 //
 // 子指令（都要 --dir <dir>）：
-//   init      --range <項目,項目…> [--mode auto|manual] [--coordinator <session id>] [--done-by remote|approval]
+//   init      --range <項目,項目…> [--mode auto|manual] [--coordinator <session id>] [--done-by remote|approval] [--final-review none|high|all]
 //             建立狀態檔；已存在就拒絕。--done-by 是項目完成的依據（config I 節），預設 remote
+//             --final-review 是項目總審（config K 節）：none 不做（預設）、high 只有高風險項目做、all 都做；實作棒不到 2 棒的項目一律不做
 //   handoff   --to <session id> [--note <說明>]                    換手：記下新的現任協調者
 //   add-item  --item <項目> --bars <S0,S1,…> [--slug <slug>] [--risk 高|中|低]
 //   set-item  --item <項目> [--slug <slug>] [--risk 高|中|低]      風險只升不降
@@ -17,6 +18,8 @@
 //   dispatch  --item <項目> --bar <S?> [--session <id>] [--branch <分支>] [--worktree <路徑>]   派出一棒
 //             [--round <N>]   加跑第 N 輪審查：只對 done 的棒，N 是目前輪次加 1；前一輪的回報移進 rounds 保留。
 //             該輪失敗後重派不帶 --round，沿用同一輪；項目進閘門後不能再加跑
+//             --bar FINAL 是項目總審：所有棒次完成後才能派，之後的回報、加跑與一般棒次相同
+//   skip-final --item <項目> --decision <使用者的裁決>             使用者同意這個項目不做總審，記進裁決清單
 //   report    --item <項目> --bar <S?> --status done|failed|blocked
 //             [--commit <sha>] [--stamp <印記路徑>] [--review <review 檔>] [--risk 高|中|低]
 //             [--allow <印記核對要放行的路徑>]…（可重複） [--listed <列出級決策，例 AD1,AD3>]
@@ -47,6 +50,18 @@ const RISK = { 低: 0, 中: 1, 高: 2 };
 const BAR_FINAL = new Set(["done"]);
 // 項目完成的依據：remote（遠端分支等於核准的 SHA）或 approval（使用者核准即可）；舊狀態檔沒有這個欄位，視為 remote
 const byApproval = (st) => st.doneBy === "approval";
+// 項目總審：所有棒次完成後、進閘門前，對整個項目再審一次。派出時才把 FINAL 加進棒次，
+// 風險才能取實作中升級後的等級。舊狀態檔沒有 finalReview 欄位，視為 none
+const FINAL = "FINAL";
+const FINAL_REVIEW = { none: "不做", high: "高風險", all: "全部" };
+function needsFinal(st, it) {
+  const policy = st.finalReview || "none";
+  if (policy === "none" || it.finalSkipped) return false;
+  if (it.bars.filter((b) => b !== "S0" && b !== FINAL).length < 2) return false; // 單棒的審查已經看過整個項目
+  return policy === "all" || RISK[it.risk] === RISK["高"];
+}
+const finalMissing = (st, it) => needsFinal(st, it) && !it.bars.includes(FINAL);
+const unfinished = (it) => it.bars.filter((b) => !BAR_FINAL.has(it.barState[b].status));
 // 棒次目前是第幾輪審查；第 1 輪與舊狀態檔沒有 round 欄位
 const roundOf = (b) => b.round || 1;
 const roundLabel = (b) => (roundOf(b) > 1 ? ` 第 ${roundOf(b)} 輪審查` : "");
@@ -149,6 +164,11 @@ function nextAction(st) {
       if (it.block.blocking) return { action: "wait-human", stopped: true, item: id, say: `${id} 等使用者裁決（擋住後續）：${it.block.question}` };
     }
     if (it.status === "approved" && byApproval(st)) return { action: "done", item: id, say: `${id} 已核准 ${it.approval.sha.slice(0, 8)}，本範圍以使用者核准為完成依據：直接 done` };
+    // 進閘門後才升為高風險也要補做，所以排在閘門判斷之前
+    if (it.status !== "approved" && finalMissing(st, it) && !unfinished(it).length) {
+      if (st.mode !== "auto") return { action: "ask-continue", stopped: true, item: id, bar: FINAL, say: `手動模式：${id} 所有棒次完成，下一步是項目總審（FINAL），問使用者要不要派` };
+      return { action: "dispatch", item: id, bar: FINAL, say: `${id} 所有棒次完成，進閘門前派出項目總審（FINAL）` };
+    }
     if (it.status === "gate" || it.status === "approved") {
       if (RISK[it.risk] === RISK["高"]) {
         return it.status === "approved"
@@ -192,7 +212,7 @@ function render(o, st) {
     "",
     "> 由 `scripts/coord-state.mjs` 產生，不要手改。事實來源是同目錄的 `state.json`。",
     "",
-    `- 模式：${st.mode === "auto" ? "自動" : "手動"}；範圍：${st.range.join("、")}；完成依據：${byApproval(st) ? "使用者核准" : "遠端 SHA"}`,
+    `- 模式：${st.mode === "auto" ? "自動" : "手動"}；範圍：${st.range.join("、")}；完成依據：${byApproval(st) ? "使用者核准" : "遠端 SHA"}${(st.finalReview || "none") === "none" ? "" : `；項目總審：${FINAL_REVIEW[st.finalReview]}`}`,
     `- 現任協調者：${coordinatorLine(st)}`,
     `- 更新：${st.updated}`,
     `- 下一步：${nextAction(st).say}`,
@@ -211,7 +231,7 @@ function render(o, st) {
   for (const id of st.range) {
     const it = st.items[id];
     if (!it) continue;
-    for (const b of it.bars) {
+    for (const b of it.finalSkipped && it.barState[FINAL] ? [...it.bars, FINAL] : it.bars) {
       const cur = it.barState[b];
       if (cur.status === "pending") continue;
       const all = [...(cur.rounds || []), cur];
@@ -248,10 +268,12 @@ const cmds = {
     if (!["auto", "manual"].includes(mode)) usage("--mode 只能是 auto 或 manual");
     const doneBy = o["done-by"] || "remote";
     if (!["remote", "approval"].includes(doneBy)) usage("--done-by 只能是 remote 或 approval");
+    const finalReview = o["final-review"] || "none";
+    if (!Object.hasOwn(FINAL_REVIEW, finalReview)) usage("--final-review 只能是 none、high 或 all");
     const range = o.range.split(",").map((s) => s.trim()).filter(Boolean);
     if (!range.length) usage("--range 是空的");
     const others = existsSync(o.dir) ? readdirSync(o.dir).filter((f) => !/^state\.(json|md)(\.tmp)?$/.test(f)) : [];
-    const st = { version: 1, mode, doneBy, range, items: {}, coordinators: [{ id: o.coordinator || "", at: now() }], log: [], updated: now() };
+    const st = { version: 1, mode, doneBy, finalReview, range, items: {}, coordinators: [{ id: o.coordinator || "", at: now() }], log: [], updated: now() };
     log(st, { event: "init", note: `${mode}，範圍 ${range.join("、")}` });
     save(o, st);
     say(`已建立 ${statePath(o)}`);
@@ -306,14 +328,24 @@ const cmds = {
   },
   dispatch(o) {
     need(o, "item", "bar");
-    const st = load(o), it = item(st, o.item), b = it.barState[o.bar];
-    if (!b) die(1, `${o.item} 沒有棒次 ${o.bar}`);
+    const st = load(o), it = item(st, o.item);
+    if (o.bar === FINAL && !it.bars.includes(FINAL)) {
+      if (!needsFinal(st, it)) die(1, `${o.item} 不做項目總審（設定：${FINAL_REVIEW[st.finalReview || "none"]}，風險 ${it.risk}，棒次 ${it.bars.join(",")}${it.finalSkipped ? "，使用者已同意跳過" : ""}）`);
+      if (["approved", "done"].includes(it.status)) die(1, `${o.item} 狀態是 ${it.status}，不能再派項目總審`);
+      const rest = unfinished(it);
+      if (rest.length) die(1, `${o.item} 還有棒次沒完成：${rest.join("、")}，項目總審要等全部棒次做完`);
+      it.bars.push(FINAL);
+      it.barState[FINAL] = { status: "pending" };
+    }
+    const b = it.barState[o.bar];
+    if (!b || !it.bars.includes(o.bar)) die(1, `${o.item} 沒有棒次 ${o.bar}`);
     if (it.status === "planned" && o.bar !== "S0") die(1, `${o.item} 還沒完成前置批次（prepare）；前置批次只能派 S0`);
     if (it.block?.blocking) die(1, `${o.item} 正在等使用者裁決（擋住）：${it.block.question}`);
     let round = roundOf(b), rounds = b.rounds || [];
     if (o.round !== undefined) {
       if (!/^\d+$/.test(o.round) || Number(o.round) < 2) usage("--round 要是 2 以上的整數");
       if (["gate", "approved", "done"].includes(it.status)) die(1, `${o.item} 狀態是 ${it.status}，進閘門後不能再加跑審查`);
+      if (o.bar !== FINAL && it.bars.includes(FINAL)) die(1, `${o.item} 已派過項目總審，不能再加跑單棒審查；要複查用 --bar FINAL --round`);
       if (b.status !== "done") die(1, `${o.item} ${o.bar} 狀態是 ${b.status}，--round 只用在已完成的棒${["failed", "blocked"].includes(b.status) ? "；重派失敗或卡住的棒不帶 --round，會沿用同一輪" : ""}`);
       if (Number(o.round) !== round + 1) die(1, `${o.item} ${o.bar} 目前是第 ${round} 輪，下一輪只能是 --round ${round + 1}`);
       const running = it.bars.find((x) => it.barState[x].status === "dispatched");
@@ -384,13 +416,29 @@ const cmds = {
     touch(st); save(o, st);
     say(`${o.item}：裁決已記錄`);
   },
+  "skip-final"(o) {
+    need(o, "item", "decision");
+    const st = load(o), it = item(st, o.item);
+    if (["approved", "done"].includes(it.status)) die(1, `${o.item} 狀態是 ${it.status}，不能再改項目總審`);
+    if (!needsFinal(st, it)) die(1, `${o.item} 本來就不做項目總審，不必跳過`);
+    const f = it.bars.includes(FINAL) ? it.barState[FINAL] : null;
+    if (f && ["dispatched", "done"].includes(f.status)) die(1, `${o.item} 的項目總審狀態是 ${f.status}，不能跳過`);
+    it.finalSkipped = true;
+    it.bars = it.bars.filter((x) => x !== FINAL); // 失敗或卡住的回報仍留在 barState
+    const question = `跳過項目總審${f ? `（FINAL${roundLabel(f)} 回報 ${f.status}：${f.reason}${f.commit ? `，commit ${f.commit}` : ""}）` : ""}`;
+    (it.decisions ||= []).push({ question, decision: o.decision, at: now() });
+    log(st, { item: o.item, event: "skip-final", note: o.decision });
+    touch(st); save(o, st);
+    say(`${o.item}：不做項目總審，裁決已記錄`);
+  },
   gate(o) {
     need(o, "item", "sha");
     if (!isSha(o.sha)) usage("--sha 不是 commit SHA");
     const st = load(o), it = item(st, o.item);
-    const notDone = it.bars.filter((b) => it.barState[b].status !== "done");
+    const notDone = unfinished(it);
     if (notDone.length) die(1, `${o.item} 還有棒次沒完成：${notDone.join("、")}`);
     if (it.status === "done") die(1, `${o.item} 已完成，不能再進閘門`);
+    if (finalMissing(st, it)) die(1, `${o.item} 還沒做項目總審：先 dispatch --bar FINAL；使用者同意不做就 skip-final`);
     if (it.status === "gate" && it.gateSha === o.sha) { say(`${o.item}：已在閘門（${o.sha}），不重複記錄`); return; }
     it.status = "gate"; it.gateSha = o.sha; it.approval = null;
     log(st, { item: o.item, event: "gate", note: o.sha });
@@ -401,6 +449,7 @@ const cmds = {
     need(o, "item", "sha");
     const st = load(o), it = item(st, o.item);
     if (it.status !== "gate") die(1, `${o.item} 狀態是 ${it.status}，不在項目閘門`);
+    if (finalMissing(st, it)) die(1, `${o.item} 進閘門後升為高風險，要先做項目總審：dispatch --bar FINAL；使用者同意不做就 skip-final`);
     if (!o.sha.startsWith(it.gateSha) && !it.gateSha.startsWith(o.sha)) {
       die(1, `核准的 ${o.sha} 不是進閘門時的 ${it.gateSha}。要核准別的 commit，先以它重新進閘門（gate）`);
     }

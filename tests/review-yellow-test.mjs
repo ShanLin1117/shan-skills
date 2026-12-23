@@ -57,6 +57,7 @@ write(
 write("m2-02/review-S2.md", `## 第 1 輪\n\n### 已裁決不修（使用者決定）\n- （無）\n`);
 write("m1-09/review-S1.md", `### 已裁決不修\n- 🟡 舊里程碑的條目\n`);
 write("m2-03/notes.md", `### 已裁決不修\n- 🟡 不是審查紀錄，不收\n`);
+write("fin/review-FINAL.md", `## 第 1 輪\n\n### 已裁決不修\n- 🟡 項目總審的條目\n`);
 mkdirSync(path.join(SC, "m2-04"), { recursive: true });
 
 const run = (args, cwd = ROOT) => spawnSync("node", [SCRIPT, ...args], { cwd, encoding: "utf8" });
@@ -74,6 +75,7 @@ expect("成功 → 結束代碼 0", r.status === 0, show(r));
 expect("只收「不修」段落", !r.stdout.includes("這則已修") && !r.stdout.includes("不在不修段落"), show(r));
 expect("收到 🟡 條目並標輪次", r.stdout.includes("- review-S1 第 1 輪 · 🟡 · 🟡 `OrderService.java:42` 重複的金額計算"), show(r));
 expect("續行併進同一則", r.stdout.includes("未注入時鐘 理由是續行：沿用 Instant.now()"), show(r));
+expect("也收項目總審 review-FINAL.md", r.stdout.includes("- review-FINAL 第 1 輪 · 🟡 · 🟡 項目總審的條目"), show(r));
 expect("第 2 輪的條目標第 2 輪", /review-S1 第 2 輪 · 🟡 · 🟡 `src\/main\/java\/app\/Clock.java`/.test(r.stdout), show(r));
 expect("「無」與「（無）」不算條目", !/· (無|（無）)$/m.test(r.stdout), show(r));
 expect("劃掉的條目略過", !r.stdout.includes("已劃掉"), show(r));
@@ -85,7 +87,7 @@ expect("預設不列 🟢", !r.stdout.includes("命名偏好") && !r.stdout.incl
 expect("摘要寫出略過的 🟢 則數", r.stdout.includes("略過只標 🟢 的 3 則"), show(r));
 expect(
   "摘要的計數",
-  r.stdout.includes("5 個項目、4 份審查紀錄，列出 5 則（🔴 0、🟡 4、未標分級 1）"),
+  r.stdout.includes("6 個項目、5 份審查紀錄，列出 6 則（🔴 0、🟡 5、未標分級 1）"),
   show(r),
 );
 

@@ -22,9 +22,11 @@
 | `findings.md` | 所有後續棒次、shan-plan、shan-to-spec、shan-decision-advisor | 只追加 | 全案 |
 | `issues/NN-<slug>.md` | 使用者、後續棒次、shan-plan、shan-decision-advisor | 一票一檔；`Status:` 可改；`## Comments` 只追加 | 至 `resolved` |
 | `review-S<X>.md` | 下一輪審查、shan-implement（開場與收尾檢查漏審）、shan-decision-advisor | 每輪追加 | 該棒收斂後凍結 |
+| `review-FINAL.md` | 下一輪總審、shan-coordinate（閘門核對）、使用者 | 每輪追加，格式同 `review-S<X>.md` | 總審收斂後凍結 |
 | `auto-decisions.md` | 使用者（commit 閘門）、shan-decision-advisor、後續棒次 | 只追加 | 全案 |
 | `verify-S<X>.json`、`verify-S<X>.log` | shan-implement（commit 後比對）、shan-code-review（比對；沒附驗證結果時以它代替）、使用者 | 由 `scripts/verify-stamp.sh` 產生，不手寫；重跑時舊檔自動改名為 `verify-S<X>.<舊 tree 前 8 碼>.json／.log` 保留 | 該棒收斂後保留作證據 |
 | `verify-S<X>.full.log` | 審查者、使用者 | 被包的驗證指令另有完整 log 時，由 shan-implement 在驗證結束後複製 | 同上 |
+| `verify-FINAL.json`、`.log`、`.full.log` | 同 `verify-S<X>` 各檔 | 同上；只有項目總審修了東西、重跑驗證時才有，沒有修正就沿用最後一棒的印記 | 同上 |
 | `acceptance-red.log` | 使用者、審查者、shan-acceptance（修訂時） | 由 shan-acceptance 的紅燈檢查產生，每次紅燈檢查覆寫 | 驗收棒收斂後保留作證據 |
 | `coord/<範圍代號>/state.json` | shan-coordinate（含換手後的新協調者）、使用者 | **只經 `scripts/coord-state.mjs` 寫**，不手改 | 範圍做完後保留作紀錄 |
 | `coord/<範圍代號>/state.md` | 使用者、新協調者 | 由腳本每次寫入時重新產生，不手改 | 同上 |
@@ -298,6 +300,26 @@ Spec 任務: 任務 1.3（S2）
 - 低風險項目出過 🔴 時，不論要不要跑，都在交接寫「低風險卻出 🔴，分級可能偏低」，留給項目閘門的人判斷
 - 適用每一棒，包括驗收棒 S0。驗收測試鎖定後的修訂是新的改動，修訂後的那次審查照跑，不受這個欄位影響
 
+### 項目總審要不要跑
+
+項目總審是一個項目的所有棒次（含各棒的第 2 輪）做完後、進項目閘門前，對整個項目再審一次，只找單棒審查看不到的跨棒問題。棒次代號固定寫 `FINAL`，紀錄寫進 `review-FINAL.md`。**這裡是唯一的判定規則**，各 skill 都照這一節。
+
+依 config K 節「項目總審」：
+
+| 值 | 意思 |
+|---|---|
+| `不做` | 不跑。沒寫這個欄位、沒有 K 節或寫「不適用」也一樣 |
+| `高風險` | 風險為高的項目才跑，取實作中升級後的等級 |
+| `全部` | 不看風險等級 |
+
+- **實作棒不到 2 棒的項目一律不跑**（驗收棒 S0 不算）：只有一棒時，那一棒的審查已經看過整個實作
+- **值不在表內**，在開場就停下來，告訴使用者可用的值；**MUST NOT** 自己猜或改套預設
+- **項目起點**（總審第 1 輪的定點）：第一個棒次（有 S0 就是 S0）的 review 檔第 1 輪標題「範圍 <定點>...<HEAD>」的 `<定點>`。途中合併過基底分支時改用 `git merge-base <基底分支> HEAD`，否則會把別人的改動算進來
+- **由沒有寫過任何一棒的乾淨 session 跑**，報告的「呼叫端待辦」也由它做完：🔴 查證成立就修、重跑完整驗證；要改到已核可的 design 決策或需求，就開票停下。🟡 交使用者裁決（config J 節有委派就照委派）
+- **複查**：總審有修正 commit 才需要，另開乾淨 session 只審修正的部分。該風險等級的「每棒審查輪數」是 `1` 就不複查，其他值都要。三輪上限照舊
+- **總審之後又有 commit**（例如閘門上的裁決要改程式）：不自動重跑總審，在閘門列出「總審審到 <sha>，之後多了哪些 commit」
+- 使用者可以決定某個項目不做，但要留下紀錄：有協調者時經 `skip-final`，沒有時在地圖的 `## 修訂記錄` 追加一行
+
 ### 高風險類別怎麼查
 
 **高風險類別只定義在 config K 節的「高」那一行**，各 skill 都照這一節查，不自己列條件。用在還沒有 diff、要看內容判斷的時候：`shan-plan` 切棒、`shan-spec-qa` 分級、`shan-coordinate` 分流。
@@ -347,6 +369,7 @@ Spec 任務: 任務 1.3（S2）
 - **只經腳本寫**：`node <shan-skills>/scripts/coord-state.mjs <子指令> --dir <狀態目錄> …`。腳本會檢查狀態轉移（例如沒派出不能回報、棒次沒完成不能進閘門、核准的 SHA 要等於進閘門時的 SHA、遠端分支的 SHA 不等於核准的 SHA 不能標完成），拒絕時結束代碼 1；寫入成功時印一行結果
 - **sub session 的回報**：由 sub session 自己執行 `report`，欄位固定——`--status done` 必須附 `--commit`、`--stamp`（驗證印記）、`--review`（審查檔）；`failed`／`blocked` 必須附 `--reason`；選填 `--allow`（印記核對要放行的路徑，可重複）、`--listed`（列出級委派決策編號）、`--findings`（待使用者裁決的發現編號）、`--branch`、`--worktree`、`--risk`（升級後的風險）與 `--todo`（其他待使用者處理的事）。沒有另外的回報檔
 - **加跑審查**：同一棒的第 2 輪起以 `dispatch --round <N>` 登記（只對 done 的棒，輪次逐一遞增，項目進閘門後不收）。該棒回到 dispatched，回報後才又是 done；期間 `next` 等回報、`gate` 拒絕。目前輪次記在棒次的 `round`，前幾輪的回報依序保留在 `rounds`；沒有這兩個欄位（含舊的狀態檔）就是第 1 輪。要不要跑仍照「第 2 輪要不要跑」，腳本不判定
+- **項目總審**：以 `init --final-review none|high|all` 記下 config K 節「項目總審」的值（不做／高風險／全部），沒有這個欄位的舊狀態檔視為 `none`。要不要跑由腳本依「項目總審要不要跑」判定：要跑的項目，所有棒次完成後 `next` 會要求派 `FINAL`，沒做完 `gate` 與 `approve` 都拒絕；進閘門後才升為高風險的也要補做。`FINAL` 的派出、回報與加跑和一般棒次相同。使用者同意不做就 `skip-final --decision`
 - **`state.md`** 給人與新協調者看：範圍、現任協調者、下一步、每個項目的風險與棒次（跑過多輪的標出輪次、列出每一輪的回報）、待同步 spec 的票數（有「spec 修訂文字」且未 resolved 的票）、等人裁決的事、各項目的分支與 worktree、全部裁決、最近的狀態轉移。換手時新協調者執行 `status` 就能接上
 
 ## `verify-S<X>.json`
@@ -382,7 +405,7 @@ Spec 任務: 任務 1.3（S2）
 | shan-code-review（fork 內） | **無**——只回報 | 全部 |
 | shan-coordinate | `coord/<範圍代號>/state.json`（只經 `coord-state.mjs`）、`notes.md`；`state.md` 由腳本產生 | 各項目 `<slug>/` 的所有檔案——由各棒的 sub session 寫 |
 | 被協調者派出的 sub session | 照它載入的 skill；另以 `coord-state.mjs report` 寫自己那一棒的回報 | 狀態檔的其他欄位 |
-| shan-code-review 的呼叫端 | `review-S<X>.md`、`findings.md`、`issues/`、`session-map.md`（本體與修訂記錄） | `grill.md`、`spec-draft/` |
+| shan-code-review 的呼叫端 | `review-S<X>.md`、`review-FINAL.md`、`verify-FINAL.json` 與 `.log`（只經 `verify-stamp.sh`）、`findings.md`、`issues/`、`session-map.md`（本體與修訂記錄） | `grill.md`、`spec-draft/` |
 
 正式 spec 目錄不在此表內：**除了下面的例外，沒有任何 skill 可以寫**。由 harness 層的 hook 強制（見 `.shan/guard.yaml`）。
 
