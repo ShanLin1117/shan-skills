@@ -24,11 +24,12 @@ node "${CLAUDE_SKILL_DIR}/../../scripts/coord-state.mjs" <子指令> --dir <狀�
 
 | 什麼時候 | 子指令 |
 |---|---|
-| 開新範圍 | `init --range <項目,…> --mode auto\|manual [--done-by approval]`（config I 節「項目完成的依據」為「使用者核准」時才加），再對每個項目 `add-item --item --bars --slug --risk` |
+| 開新範圍 | `init --range <項目,…> --mode auto\|manual [--done-by approval] [--final-review high\|all]`（`--done-by`：config I 節「項目完成的依據」為「使用者核准」時才加；`--final-review`：config K 節「項目總審」為「高風險」寫 `high`、「全部」寫 `all`，其餘不加），再對每個項目 `add-item --item --bars --slug --risk` |
 | 不知道下一步 | `next`——照它說的做，不要自己推 |
 | 前置批次定案 | `prepare --item`（有 S0 的要 S0 完成） |
 | 派出一棒 | `dispatch --item --bar --session <session id> --branch <分支>` |
 | 加跑一輪審查（第 2 輪起） | `dispatch --item --bar --round <N> --session <session id>`：只對 done 的棒、項目進閘門前；前一輪的回報會保留 |
+| 派項目總審 | `next` 說要才派：`dispatch --item --bar FINAL --session <session id>`；使用者同意這個項目不做：`skip-final --item --decision` |
 | 等人裁決 | `block --item --reason --question [--blocking]`；裁決後 `unblock --item --decision` |
 | 記一筆沒有先 block 的裁決（基底分支、發現的範圍等） | `decide --item --question --decision` |
 | 進項目閘門 | `gate --item --sha <該項目分支的 HEAD>` |
@@ -46,7 +47,7 @@ sub session 的回報由**它自己**執行 `report`（固定欄位：棒次、c
 
 ## Step 0：開場
 
-1. 讀 `.shan/config.md`：A 節（計畫檔、草稿區、spec 位置）、D 節（驗證）、G 節（分支與 commit）、I 節（對外動作、項目完成的依據）、J 節（決策委派）、K 節（風險分級、每棒審查輪數、逾時或工具故障時的處置）。「每棒審查輪數」依 `${CLAUDE_SKILL_DIR}/../../docs/scratch-contract.md`「第 2 輪要不要跑」檢查寫法，寫錯就先問使用者，不派工
+1. 讀 `.shan/config.md`：A 節（計畫檔、草稿區、spec 位置）、D 節（驗證）、G 節（分支與 commit）、I 節（對外動作、項目完成的依據）、J 節（決策委派）、K 節（風險分級、每棒審查輪數、項目總審、逾時或工具故障時的處置）。「每棒審查輪數」依 `${CLAUDE_SKILL_DIR}/../../docs/scratch-contract.md`「第 2 輪要不要跑」、「項目總審」依同檔「項目總審要不要跑」檢查寫法，寫錯就先問使用者，不派工
 2. **接手**（參數是 `resume <狀態目錄>`，或狀態檔已存在）：執行 `status`，照 `next` 往下走。前一任協調者寫的東西只信狀態檔、`git` 與換手 brief。`state.md` 的「現任協調者」就是你自己（你不一定知道自己的 session id，別把那個 id 當成另一個協調者）；前任換手後不再寫狀態。顯示的任數比 brief 寫的少，代表前任還沒執行 `handoff`，稍後再 `status`
 3. **額外要求記進共用檔**：使用者或開工 brief 給的、狀態檔裝不下的要求（例如要逐則記錄的觀察點、報告的格式與位置），寫進狀態目錄的 `notes.md` 開頭。只留在你的 brief 或 context 裡，換手後就斷了
 4. **新範圍**：參數是 `auto <範圍>` 或 `<範圍>`。`auto` **必須**有範圍（`M2-01..M2-05` 或逗號列舉），不接受「做到完」。讀計畫檔裡範圍內每個項目：
@@ -111,6 +112,11 @@ sub session 結束一輪時，app 會通知你。**結束一輪不等於回報**
   3. review 檔存在、寫了本輪，「審查方式」沒有「未彙整」「額度上限」「中斷」之類的註記——**中斷或額度耗盡的審查、子代理沒回報的面向，不算「沒有問題」**
   4. 風險升級了，照升級後的風險處理第 2 輪
 - **第 2 輪審查**：照草稿區契約「第 2 輪要不要跑」判定（依升級後的風險、config K 節「每棒審查輪數」與 review 檔的本輪 🔴 數），要跑就在派下一棒、`prepare` 或 `gate` **之前**派一個全新 session（`next` 不會提醒要不要跑第 2 輪，由你判定），brief 明文寫「以 shan-skills:shan-code-review 跑 <slug> S<X> <定點> 的第 2 輪，報告回來後由本 session 做完呼叫端待辦」，並附 Step 2 的收尾回報指令。開出來之後立刻 `dispatch --item --bar S<X> --round 2 --session <session id>`，登記後 `next` 會等這一輪回報。回報同樣經 `report`（同一棒，`--review` 指第 2 輪寫進的 review 檔；沒有修正 commit 就填第 1 輪的 commit 與印記）。這一輪 failed／blocked 後要重派，`dispatch` 不帶 `--round`，會沿用同一輪
+- **項目總審**：`next` 說派 `FINAL` 時（config K 節沒開就不會出現），派一個全新 session，沿用該項目的 worktree。最後一棒的第 2 輪要跑的話，先跑完再派。brief 明文寫「以 shan-skills:shan-code-review 跑 <slug> FINAL <項目起點> 的項目總審，報告回來後由本 session 做完呼叫端待辦」（項目起點照草稿區契約「項目總審要不要跑」取），並附：
+  - Step 2 brief 的「模式」「項目」「要讀」「不得納入 commit 的檔案」「協調者」「停下條件」欄位，以及收尾回報指令，`--bar FINAL`、`--review` 指 `review-FINAL.md`。🟡 與開的票寫進 `--findings`／`--todo`，留到閘門裁決
+  - 沒有修正 commit：`--commit` 填審到的 HEAD，`--stamp` 填最後一棒的印記；有修正就填修正 commit 與 `verify-FINAL.json`
+  - 開出來之後立刻 `dispatch --item --bar FINAL --session <session id>`。回報照上面 done 的 1～3 項核對（「本棒起點」換成最後一棒回報的 commit；沒有修正 commit 時，確認回報的 commit 等於該分支的 HEAD）
+  - **複查**：有修正 commit 時，照契約同一節判定；要跑就以 `dispatch --bar FINAL --round 2` 派另一個全新 session，定點是總審第 1 輪審到的 HEAD
 - **failed／blocked**：照 Step 4
 
 **sub session 沒有回報**（結束了但狀態仍是 dispatched）：去看它的草稿區（review 檔、印記）與 `git`；看不出來就當 failed，問使用者，不要猜成完成。
@@ -145,6 +151,7 @@ sub session 結束一輪時，app 會通知你。**結束一輪不等於回報**
    - commit 清單（`git log <基底>..HEAD`）與每棒的驗證印記
    - 委派決策：等級「列出」的逐則列（回報的 `--listed`），「只記錄」的只報則數與 `auto-decisions.md` 路徑——兩者都要寫
    - 跑過多輪的棒，`--listed`、`--findings`、`--todo` 要把 `state.md` 列出的每一輪都算進來，不要只看最後一輪
+   - **項目總審**（有開時）：審到哪個 commit、🔴／🟡 數；之後又多了 commit 就列出來；沒做的寫原因（實作棒不到 2 棒、風險不是高、使用者同意跳過）
    - 審查結果（各棒 🔴／🟡 數、累積不修的 🟡）、未結的票、待裁決的發現（回報的 `--findings`）
    - **待同步 spec 的票**（`state.md` 的欄位）：列出票上的「spec 修訂文字」
    - `demo.md`（有的話）：想操作就照著做，不強制

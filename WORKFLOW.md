@@ -235,6 +235,8 @@ Req 3.1 ✅   Req 3.2 🔴 「券在下單與付款之間過期」的邊界沒�
 
 定點：第 1 輪有修正 commit，用第 1 輪審到的 HEAD（修正前的最後一個 commit，不是修正 commit）；第 1 輪沒有修正，用本棒起點。弄錯範圍會是空的。`shan-implement` 交接時會給整行指令。
 
+**項目總審**（選填，預設不做）：config K 節「項目總審」寫 `高風險` 或 `全部` 時，實作 2 棒以上的項目在全部棒次做完後，再對整個項目審一次，只找單棒審查看不到的跨棒問題：沒人做的需求、棒與棒對介面理解不一致、重複邏輯。協調者會自動派；手動流程由最後一棒給指令，另開視窗跑 `/shan-skills:shan-code-review <slug> FINAL <項目起點>`。
+
 ---
 
 ## 三、跑完留下什麼
@@ -251,6 +253,7 @@ Req 3.1 ✅   Req 3.2 🔴 「券在下單與付款之間過期」的邊界沒�
    findings.md       跨棒事實：S1 查到 DB 會正規化 JSON 鍵序 → S2 的斷言不能用字串相等
    issues/           01-refund-amount-basis.md（resolved）、02-…
    review-S1.md      審查記錄，每輪一節
+   review-FINAL.md   項目總審的記錄（有開才有）
 
 .shan/config.md、.shan/guard.yaml   ← 進版控
 
