@@ -74,7 +74,7 @@ agent 自己查，不要拿去問使用者。
 - **啟動**：`<例：./mvnw spring-boot:run -Dspring-boot.run.profiles=dev>`
 - **外部前置**：`<例：Docker Desktop（整合測試用）、PostgreSQL 18>`
 - **實跑驗證**：`<例：啟動服務後以 curl 打本棒新增的 endpoint 並檢查回應與 DB 紀錄；或「不適用：純函式庫，無可啟動的主流程」>`——測試綠燈之外，把本棒改動真的跑起來看一次的做法。不適用要寫理由，不要留空
-- **完整 log 位置**（選填）：`<例：tools/verify-remote.ps1 的完整 log 在 %TEMP%\verify-remote-<slot>.log；或「不適用：完整驗證的標準輸出就是完整 log」>`——完整驗證指令只印摘要、完整 log 另存時填。shan-implement 驗證結束後會把它複製進草稿區，避免下次驗證就被覆寫
+- **完整 log 位置**（選填）：`<例：tools/verify.ps1 的完整 log 在 %TEMP%\verify.log；或「不適用：完整驗證的標準輸出就是完整 log」>`——完整驗證指令只印摘要、完整 log 另存時填。shan-implement 驗證結束後會把它複製進草稿區，避免下次驗證就被覆寫
 - **印記放行路徑**（選填）：`<例：docs/plan.md；或 docs/specs/**/tasks.md>`——驗證之後才改、不影響建置的勾選與進度文件。commit 後比對驗證印記時只放行這些路徑；沒填就放行本棒的任務文件
 - **審查包**（選填）：`<例：spring-boot boot=4.0 java=25 postgres=18；或「不適用」>`——高風險項目加開的「執行期與安全」審查會載入的技術棧檢查清單。第一個字是審查包名稱（shan-code-review 的 `references/stacks/<名稱>.md`），其後是專案實際版本，用來跳過不適用的條目並篩選快篩規則
 
